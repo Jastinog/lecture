@@ -1,55 +1,57 @@
 import SwiftUI
 import CoreGraphics
 
-/// The iOS 6 palette. Light, tactile chrome: blue-grey glossy bars, pinstriped
-/// grouped backgrounds, white cells, embossed labels, black glossy tab bar.
+/// The palette: storm cloud, molten gold and saffron.
 ///
-/// The dark theme (which iOS 6 never had) is its black bar style carried
-/// through: black glossy bars, dark grey cells on woven linen, light text.
+/// The dark theme is the cloud — Krishna's colour, ghana-shyama — with gold
+/// lines and lettering, Radha's tapta-kanchana. The light theme is the same
+/// gold and ink on warm paper. Saffron marks the one main action on a screen.
 /// Colours that differ carry both variants and follow the trait.
 enum Palette {
-    /// Links, values and accent glyphs — the classic table "detail" blue-grey.
-    static let accent = rgb(0x385487, dark: 0x8FB2E8)
-    /// Bright selection blue (progress fills, selected rows, playing chapter).
-    static let selection = Color(red: 0.08, green: 0.42, blue: 0.88)
+    /// Gold: links, values, the selected tab, progress, the playing lecture.
+    /// Darker on paper so small text keeps 4.5:1.
+    static let accent = rgb(0x8C6420, dark: 0xE2B45A)
+    /// The same gold, for fills that mark a selection or progress.
+    static let selection = accent
+    /// Saffron: the main action (play, continue).
+    static let saffron = rgb(0xD9651F, dark: 0xE8762B)
+    /// Text and glyphs on saffron.
+    static let onSaffron = rgb(0x1A1410)
+    /// Gold hairlines: frames, the rule under a section title, bar edges.
+    static let goldLine = shade(UIColor(red: 0.55, green: 0.39, blue: 0.13, alpha: 0.28),
+                                dark: UIColor(red: 0.89, green: 0.71, blue: 0.35, alpha: 0.24))
 
-    /// Row text: black on white cells.
-    static let text = rgb(0x000000, dark: 0xE6E6E6)
-    /// A row's second line (authors, readers) and running text.
-    static let detailText = rgb(0x4C4C4C, dark: 0xB4B4B4)
-    static let bodyText = rgb(0x333333, dark: 0xCCCCCC)
-    /// Secondary text grey and the hairline between plain rows.
-    // A touch darker than iOS 6's 0x808080, to read at WCAG AA (4.5:1) on white.
-    static let secondaryText = rgb(0x737373, dark: 0x8C8C8C)
-    static let separator = rgb(0xE0E0E0, dark: 0x2E2E2E)
-    /// A plain table's cells and backdrop. Black in the dark theme, which is
-    /// also what `List` gives the rows it isn't told to colour.
-    static let cell = rgb(0xFFFFFF, dark: 0x000000)
-    /// A track list's rows, in Music's alternating greys, and its ruling: a
-    /// dark line with a light one beside it, between rows and after the number.
-    static let trackRow = rgb(0xDFDFDF, dark: 0x1A1A1A)
-    static let trackRowAlternate = rgb(0xEAEAEA, dark: 0x232323)
-    static let trackRule = rgb(0xC4C4C4, dark: 0x000000)
-    static let trackRuleHighlight = rgb(0xF8F8F8, dark: 0x303030)
-    /// A grouped table's panel, dark grey on the linen.
-    static let panel = rgb(0xFFFFFF, dark: 0x2A2A2A)
+    /// Row text.
+    static let text = rgb(0x1E2536, dark: 0xF1E8D6)
+    /// A row's second line (lecturers) and running text.
+    static let detailText = rgb(0x3A4152, dark: 0xD9D2C3)
+    static let bodyText = rgb(0x2A3142, dark: 0xCFC8B9)
+    /// Secondary text and captions.
+    static let secondaryText = rgb(0x5E6577, dark: 0xA3A9B8)
+    /// The hairline between rows.
+    static let separator = rgb(0xDDD3C0, dark: 0x2A3243)
+    /// The ground of every screen and list.
+    static let cell = rgb(0xF4EFE4, dark: 0x1A202D)
+    /// Lists are no longer striped: both stripes are the ground.
+    static let trackRow = cell
+    static let trackRowAlternate = cell
+    static let trackRule = separator
+    static let trackRuleHighlight = Color.clear
+    /// A raised panel (grouped sections, cards).
+    static let panel = rgb(0xFBF8F1, dark: 0x222A3A)
 
-    /// Embossed text on pinstripe (group headers, footers, hero labels); on
-    /// the dark theme's linen it's light, sunk with a dark edge below.
-    static let embossed = rgb(0x4C566C, dark: 0xC9CCD2)
-    static let embossedStrong = rgb(0x2C3345, dark: 0xEDEEF0)
-    static let embossShadow = shade(UIColor(white: 1, alpha: 0.85), dark: UIColor(white: 0, alpha: 0.7))
+    /// Section titles and footnotes: formerly embossed, now plain.
+    static let embossed = secondaryText
+    static let embossedStrong = text
+    static let embossShadow = Color.clear
 
-    /// The status bar's tint: the bottom colour of the navigation bar image, as
-    /// iOS 6 tinted the status bar to match the bar under it.
-    static let navBarTint = rgb(0x597498, dark: 0x0D0D0D)
+    /// The bars' ground, a shade off the screen's.
+    static let navBarTint = rgb(0xF0EADD, dark: 0x171C27)
 
-    /// Big blue call-to-action button.
-    static let blueButton = Gloss(top: rgb(0x80B5FF), upperMid: rgb(0x3D86F1),
-                                  lowerMid: rgb(0x2170E2), bottom: rgb(0x1A62D2))
-    /// Progress fill.
-    static let progress = Gloss(top: rgb(0x8CC2FF), upperMid: rgb(0x3A85EC),
-                                lowerMid: rgb(0x246FDC), bottom: rgb(0x1B5FCC))
+    /// The call to action: flat saffron.
+    static let blueButton = Gloss(top: saffron, upperMid: saffron, lowerMid: saffron, bottom: saffron)
+    /// Progress fill: flat gold.
+    static let progress = Gloss(top: accent, upperMid: accent, lowerMid: accent, bottom: accent)
 
     static func rgb(_ hex: UInt32) -> Color {
         Color(red: Double((hex >> 16) & 0xFF) / 255,
@@ -110,7 +112,7 @@ final class ThemeStore: ObservableObject {
     }
 
     private init() {
-        theme = UserDefaults.standard.string(forKey: Self.key).flatMap(AppTheme.init) ?? .light
+        theme = UserDefaults.standard.string(forKey: Self.key).flatMap(AppTheme.init) ?? .dark
     }
 
     func apply() {
@@ -167,151 +169,38 @@ struct AspectFillImage: View {
 
 // MARK: - Backgrounds
 
-/// The grouped-table pinstripe; in the dark theme, the woven linen iOS 6 laid
-/// under its dark panels (Notification Center).
+/// The ground behind grouped lists and pages: the storm cloud, a little
+/// lighter where it gathers at the top; plain paper in the light theme.
+/// (The name stays from the pinstripe it replaced.)
 struct PinstripeBackground: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        if scheme == .dark {
-            LinenBackground().ignoresSafeArea()
-        } else {
-            Image.classic("Pinstripe")
-                .resizable(resizingMode: .tile)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-        }
-    }
-}
-
-/// Dark woven linen with its vignette (behind the Now Playing artwork).
-struct LinenBackground: View {
-    var body: some View {
-        AspectFillImage(image: .classic("Linen"))
-    }
-}
-
-/// Newsstand's maple, behind the shelves.
-struct WoodBackground: View {
-    var body: some View {
-        Image.classic("ShelfWood")
-            .resizable(resizingMode: .tile)
+        Palette.cell
+            .overlay(alignment: .top) {
+                if scheme == .dark {
+                    RadialGradient(colors: [Palette.rgb(0x2B3449), Palette.rgb(0x2B3449).opacity(0)],
+                                   center: .top, startRadius: 0, endRadius: 420)
+                        .frame(height: 420)
+                }
+            }
+            .ignoresSafeArea()
             .allowsHitTesting(false)
     }
 }
 
-/// Brushed aluminium (the tape deck face).
-struct BrushedMetalBackground: View {
-    var body: some View {
-        LinearGradient(colors: [Palette.rgb(0xEDEDED), Palette.rgb(0xBDBDBD)],
-                       startPoint: .top, endPoint: .bottom)
-            .overlay {
-                Image(uiImage: Texture.brushed)
-                    .resizable(resizingMode: .tile)
-                    .blendMode(.overlay)
-                    .opacity(0.9)
-            }
-            .allowsHitTesting(false)
-    }
-}
-
-/// Generated-once textures for what iOS 6 itself never shipped (the tape deck's
-/// metal). Deterministic (fixed seeds) so they're identical every launch and
-/// never shimmer when a view redraws.
-enum Texture {
-    /// Fine horizontal brushing strokes (mid-grey, used with an overlay blend).
-    static let brushed: UIImage = {
-        let rnd = prng(0x9E3779B97F4A7C15)
-        let w = 256, h = 96
-        let rows = (0..<h).map { _ in Double(rnd()) / 255 }
-        return make(width: w, height: h) { x, y in
-            let streak = 0.5 + (rows[y] - 0.5) * 0.35
-            let v = streak + (Double(rnd()) / 255 - 0.5) * 0.08
-            let g = UInt8(max(0, min(255, v * 255)))
-            return (g, g, g)
-        }
-    }()
-
-    /// Spun aluminium: fine concentric turning marks, 1.1px apart in random
-    /// shades, with slower random bands across them and pixel grain (mid-grey,
-    /// for an overlay blend).
-    static let spun: UIImage = {
-        let rnd = prng(0xA24BAED4963EE407)
-        let size = 256, c = Double(size) / 2, pitch = 1.1
-        let count = Int(c * 1.5 / pitch) + 2
-        let ring = (0..<count).map { _ in Double(rnd()) / 255 - 0.5 }
-        let knots = (0..<(count / 8 + 2)).map { _ in Double(rnd()) / 255 - 0.5 }
-        return make(width: size, height: size) { x, y in
-            let d = hypot(Double(x) - c + 0.5, Double(y) - c + 0.5) / pitch
-            let i = min(Int(d), count - 1)
-            let k = d / 8, k0 = min(Int(k), knots.count - 2), f = k - Double(k0)
-            let band = knots[k0] + (knots[k0 + 1] - knots[k0]) * (f * f * (3 - 2 * f))
-            let v = 0.5 + ring[i] * 0.32 + band * 0.12 + (Double(rnd()) / 255 - 0.5) * 0.05
-            let g = UInt8(max(0, min(255, v * 255)))
-            return (g, g, g)
-        }
-    }()
-
-    /// A pack of wound tape `radius` pixels across from its centre: every turn
-    /// a ring one pixel wide in its own shade of oxide brown, nothing blended.
-    static func tapePack(radius: Int) -> UIImage {
-        let rnd = prng(0x5851F42D4C957F2D)
-        let shades = (0...radius + 1).map { _ in Int(rnd() % 15) - 7 }
-        let side = radius * 2, c = Double(radius)
-        return make(width: side, height: side) { x, y in
-            let ring = min(Int(hypot(Double(x) - c + 0.5, Double(y) - c + 0.5)), radius + 1)
-            let v = shades[ring]
-            return (UInt8(clamping: 60 + v), UInt8(clamping: 38 + v * 2 / 3), UInt8(clamping: 23 + v / 2))
-        }
-    }
-
-    // xorshift64 — a fast deterministic PRNG.
-    private static func prng(_ seed: UInt64) -> () -> UInt8 {
-        var s = seed
-        return {
-            s ^= s << 13; s ^= s >> 7; s ^= s << 17
-            return UInt8(truncatingIfNeeded: s >> 24)
-        }
-    }
-
-    /// Builds an opaque RGB bitmap from a per-pixel colour function.
-    private static func make(width: Int, height: Int,
-                             pixel: (Int, Int) -> (UInt8, UInt8, UInt8)) -> UIImage {
-        let bytesPerRow = width * 4
-        var data = [UInt8](repeating: 255, count: height * bytesPerRow)
-        for y in 0..<height {
-            for x in 0..<width {
-                let (r, g, b) = pixel(x, y)
-                let i = y * bytesPerRow + x * 4
-                data[i] = r; data[i + 1] = g; data[i + 2] = b
-            }
-        }
-        guard let ctx = CGContext(data: &data, width: width, height: height,
-                                  bitsPerComponent: 8, bytesPerRow: bytesPerRow,
-                                  space: CGColorSpaceCreateDeviceRGB(),
-                                  bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue),
-              let cg = ctx.makeImage() else { return UIImage() }
-        return UIImage(cgImage: cg)
-    }
-}
 
 // MARK: - Screen and row styling
 
 extension View {
-    /// White backdrop for plain lists (catalog, history, search…), whose rows
-    /// are zebra-striped (`zebraRow`) as the back of the player's are, light
-    /// in either theme. Apply to the screen's root list.
-    /// Section bands sit flush against each other and the bar, as in iOS 6.
-    ///
-    /// Below the last row the hairlines carry on to the foot of the screen,
-    /// `emptyRowHeight` apart, as UITableView drew its empty rows; `nil` leaves
-    /// the space blank, as a table with a footer view did.
+    /// The ground for plain lists (catalog, history, search…). Apply to the
+    /// screen's root list. Sections sit flush against each other and the bar.
+    /// (`emptyRowHeight` is kept for callers; the space under the last row
+    /// stays blank.)
     func plainBackground(emptyRowHeight: CGFloat? = 44) -> some View {
         flushSections()
             .scrollContentBackground(.hidden)
-            .modifier(EmptyRowLines(pitch: emptyRowHeight))
             .background(Palette.cell.ignoresSafeArea())
-            .environment(\.colorScheme, .light)
     }
 
     @ViewBuilder
@@ -335,6 +224,9 @@ extension View {
             .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             .listRowInsets(EdgeInsets())
             .listRowSeparatorTint(Palette.separator)
+            // The storm ground under rows that draw none of their own (a row's
+            // own background, set closer to it, wins).
+            .listRowBackground(Palette.cell)
     }
 
     /// Text pressed into the pinstripe: dark slate with a white highlight below
@@ -342,61 +234,25 @@ extension View {
     /// that stay light in both themes set `.colorScheme(.light)` on themselves.
     func embossed(_ color: Color = Palette.embossed) -> some View {
         foregroundStyle(color)
-            .shadow(color: Palette.embossShadow, radius: 0, x: 0, y: 1)
     }
 
     /// Text engraved into dark chrome: white with a black edge above.
     func engraved(_ color: Color = .white) -> some View {
         foregroundStyle(color)
-            .shadow(color: .black.opacity(0.6), radius: 0, x: 0, y: -1)
     }
 
     /// A cover lifted off the page by a soft shadow below it, cast by a shape
     /// behind the cover rather than by its pixels, so a scrolling list doesn't
     /// render each cover's shadow offscreen. Covers are square-cornered.
     func coverShadow() -> some View {
-        background {
-            Rectangle().fill(.black)
-                .shadow(color: .black.opacity(0.3), radius: 1.5, y: 1)
-        }
+        overlay { Rectangle().strokeBorder(Palette.goldLine, lineWidth: 1) }
     }
-}
 
-/// UITableView's separators for the rows it didn't have: hairlines from the
-/// bottom of the content to the bottom of the screen, scrolling with it.
-private struct EmptyRowLines: ViewModifier {
-    let pitch: CGFloat?
-    /// Where the content ends, in the list's own coordinates; nil while empty.
-    @State private var contentBottom: CGFloat?
-    @Environment(\.displayScale) private var scale
-
-    func body(content: Content) -> some View {
-        if let pitch {
-            content
-                .onScrollGeometryChange(for: CGFloat?.self) { geo in
-                    // Only while the end of the content is on screen, so scrolling
-                    // a long list doesn't redraw the lines every frame.
-                    let bottom = geo.contentSize.height - geo.contentOffset.y
-                    return geo.contentSize.height > 1 && bottom < geo.containerSize.height ? bottom : nil
-                } action: { _, bottom in
-                    contentBottom = bottom
-                }
-                .background {
-                    Canvas { context, size in
-                        guard let contentBottom else { return }
-                        let line = 1 / scale
-                        var y = contentBottom + pitch
-                        while y < size.height {
-                            context.fill(Path(CGRect(x: 0, y: y - line, width: size.width, height: line)),
-                                         with: .color(Palette.separator))
-                            y += pitch
-                        }
-                    }
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
-                }
-        } else {
-            content
-        }
+    /// The strict double frame round a large cover or portrait: a gold line
+    /// `gap` out from the picture, a fainter one on its edge.
+    func goldFrame(gap: CGFloat = 4) -> some View {
+        overlay { Rectangle().strokeBorder(Palette.goldLine, lineWidth: 1) }
+            .padding(gap)
+            .overlay { Rectangle().strokeBorder(Palette.accent.opacity(0.55), lineWidth: 1) }
     }
 }

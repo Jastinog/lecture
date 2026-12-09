@@ -95,12 +95,7 @@ private struct DownloadedLectureRow: View {
                 Button {
                     DownloadManager.shared.cancelLecture(topicID: topic.id, lectureID: lecture.id)
                 } label: {
-                    ZStack {
-                        Image.classic("DownloadBase")
-                        Image.classic("DownloadFill")
-                            .mask { PieSlice(fraction: progress) }
-                        Image.classic("DownloadStop")
-                    }
+                    DownloadRing(progress: progress)
                 }
                 .buttonStyle(.plain)
                 .frame(width: 34, height: 29)

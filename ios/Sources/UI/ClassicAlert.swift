@@ -1,8 +1,7 @@
 import SwiftUI
 
-// iOS 6's UIAlertView: the screen dims around a soft spotlight and a glossy
-// navy panel pops in with a bounce — a bold title, the message, and one or two
-// buttons side by side. Drawn from UIKit's own artwork.
+// The alert: the screen dims and a panel fades in — its title in the serif,
+// the message, and one or two buttons side by side, the default one saffron.
 
 /// One button of an alert. The default one (the right-hand one) wears the
 /// lighter bezel.
@@ -45,8 +44,7 @@ struct AlertHost: View {
     var body: some View {
         ZStack {
             if let alert = alerts.current {
-                Image.classic("AlertDimming")
-                    .resizable()
+                Color.black.opacity(0.5)
                     .ignoresSafeArea()
                     // Taps don't reach the screen below; an alert must be answered.
                     .contentShape(Rectangle())
@@ -67,15 +65,17 @@ private struct AlertPanel: View {
     let alert: Alerts.Alert
     let finish: (AlertButton) -> Void
 
-    @State private var scale: CGFloat = 0.01
+    @State private var scale: CGFloat = 0.94
 
     var body: some View {
         VStack(spacing: 0) {
             Text(alert.title)
-                .font(.helvetica(18, weight: .bold, relativeTo: .headline))
+                .font(.serif(17, relativeTo: .headline))
+                .foregroundStyle(Palette.text)
             if let message = alert.message {
                 Text(message)
                     .font(.app(.callout))
+                    .foregroundStyle(Palette.detailText)
                     .padding(.top, 8)
             }
             HStack(spacing: 10) {
@@ -85,47 +85,47 @@ private struct AlertPanel: View {
                         .buttonStyle(AlertButtonStyle(isDefault: button.isDefault))
                 }
             }
-            .padding(.top, 16)
+            .padding(.top, 20)
         }
-        .foregroundStyle(.white)
-        .shadow(color: .black.opacity(0.6), radius: 0, x: 0, y: -1)
         .multilineTextAlignment(.center)
-        .padding(.horizontal, 16)
-        .padding(.top, 20)
-        .padding(.bottom, 18)
-        .frame(width: 284)
+        .padding(.horizontal, 20)
+        .padding(.top, 24)
+        .padding(.bottom, 20)
+        .frame(width: 290)
         .background {
-            Image.classic("AlertBackground", top: 30, leading: 14, bottom: 30, trailing: 14)
+            Palette.panel
+                .overlay { Rectangle().strokeBorder(Palette.goldLine, lineWidth: 1) }
         }
+        .shadow(color: .black.opacity(0.4), radius: 30, y: 12)
         .scaleEffect(scale)
-        // UIAlertView's pop: overshoot, settle back under, then rest.
         .onAppear {
-            withAnimation(.easeOut(duration: 0.2)) { scale = 1.1 } completion: {
-                withAnimation(.easeInOut(duration: 0.1)) { scale = 0.9 } completion: {
-                    withAnimation(.easeInOut(duration: 0.1)) { scale = 1 }
-                }
-            }
+            withAnimation(.easeOut(duration: 0.18)) { scale = 1 }
         }
         .accessibilityAddTraits(.isModal)
     }
 }
 
-/// The alert's buttons: a pale-rimmed bezel, lit for the default one, darkened
-/// under the finger.
+/// The alert's buttons: saffron for the default one, a gold outline otherwise.
 private struct AlertButtonStyle: ButtonStyle {
     let isDefault: Bool
 
     func makeBody(configuration: Configuration) -> some View {
-        let image = configuration.isPressed ? "AlertButtonPressed"
-            : isDefault ? "AlertDefaultButton" : "AlertButton"
-        return configuration.label
-            .font(.helvetica(18, weight: .bold))
+        configuration.label
+            .font(.helvetica(16, weight: .semibold))
+            .foregroundStyle(isDefault ? Palette.onSaffron : Palette.accent)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity)
-            .frame(height: 43)
-            .background { Image.classic(image, leading: 5, trailing: 5) }
+            .frame(height: 44)
+            .background {
+                if isDefault {
+                    RoundedRectangle(cornerRadius: 2).fill(Palette.saffron)
+                } else {
+                    RoundedRectangle(cornerRadius: 2).strokeBorder(Palette.goldLine, lineWidth: 1)
+                }
+            }
+            .opacity(configuration.isPressed ? 0.7 : 1)
             .contentShape(Rectangle())
     }
 }

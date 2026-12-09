@@ -351,13 +351,14 @@ private struct LecturerHeader: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            HStack(alignment: .center, spacing: 14) {
-                PersonPhoto(url: lecturer?.photoURL, size: 80)
+            HStack(alignment: .top, spacing: 12) {
+                PersonPhoto(url: lecturer?.photoURL, size: TopicPageMetrics.coverWidth)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(lecturer?.name ?? fallbackName)
-                        .font(.app(.title3, weight: .bold))
+                        .font(.serif(22, relativeTo: .title2))
                         .embossed(Palette.embossedStrong)
                         .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
                     if let level = lecturer?.level {
                         Text(level.title).font(.rowSubtitle).embossed()
                     }

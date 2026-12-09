@@ -306,7 +306,7 @@ private struct TopicPageHead<Buttons: View>: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(topic.title)
-                        .font(.helvetica(18, weight: .bold, relativeTo: .headline))
+                        .font(.serif(22, relativeTo: .title2))
                         .foregroundStyle(Palette.text)
                         .lineLimit(4)
                         .fixedSize(horizontal: false, vertical: true)
@@ -560,7 +560,7 @@ private struct LectureRow: View {
                         Text(lecture.displayTitle(at: index))
                             .font(.rowTitle)
                             .rowForeground(Palette.text)
-                            .lineLimit(1)
+                            .lineLimit(2)
                         if let event = lecture.event {
                             Text(event)
                                 .font(.rowCaption)
@@ -593,8 +593,9 @@ private struct LectureRow: View {
     }
 }
 
-/// Music's iCloud control: the cloud to fetch a lecture, the ring filling blue
-/// while it comes in (tap its stop square to stop), nothing once it's on the phone.
+/// The download control: an arrow in a circle to fetch a lecture, the gold
+/// ring filling while it comes in (tap its stop square to stop), nothing once
+/// it's on the phone.
 private struct LectureDownloadIndicator: View {
     let topicID: Int
     let lectureID: Int
@@ -609,18 +610,17 @@ private struct LectureDownloadIndicator: View {
                 Color.clear
             } else if let progress = live.value(topicID, lectureID) {
                 Button(action: onStop) {
-                    ZStack {
-                        Image.classic("DownloadBase")
-                        Image.classic("DownloadFill")
-                            .mask { PieSlice(fraction: progress) }
-                        Image.classic("DownloadStop")
-                    }
+                    DownloadRing(progress: progress)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Stop Download")
                 .accessibilityValue("\(Int(progress * 100))%")
             } else {
-                Button(action: onDownload) { Image.classic("CloudDownload") }
+                Button(action: onDownload) {
+                    Image(systemName: "arrow.down.circle")
+                        .font(.system(size: 21, weight: .light))
+                        .foregroundStyle(Palette.secondaryText)
+                }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Download Lecture")
             }
@@ -628,22 +628,6 @@ private struct LectureDownloadIndicator: View {
         .frame(width: 34, height: 29)
         // A 44pt target around the small glyph.
         .contentShape(Rectangle().inset(by: -8))
-    }
-}
-
-/// The part of a circle swept clockwise from twelve o'clock.
-struct PieSlice: Shape {
-    var fraction: Double
-
-    func path(in rect: CGRect) -> Path {
-        let center = CGPoint(x: rect.midX, y: rect.midY)
-        var path = Path()
-        path.move(to: center)
-        path.addArc(center: center, radius: max(rect.width, rect.height) / 2,
-                    startAngle: .degrees(-90), endAngle: .degrees(-90 + 360 * min(max(fraction, 0), 1)),
-                    clockwise: false)
-        path.closeSubpath()
-        return path
     }
 }
 

@@ -1,12 +1,11 @@
 import SwiftUI
 
-// Calendar's pieces, from iOS 6.1.3's own (as in Sadhana): MobileCal's
-// banner gradient and arrows.
+// The calendar's banner: the month or day between two gold arrows.
 
 // MARK: - Banner
 
-/// MobileCal's banner: the light grey gradient strip under the bar that
-/// names the day or month, with Calendar's grey arrows either side.
+/// The strip under the bar that names the day or month, with gold arrows
+/// either side.
 struct CalendarBanner<Title: View>: View {
     var canStepForward = true
     let step: (Int) -> Void
@@ -14,22 +13,24 @@ struct CalendarBanner<Title: View>: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            arrow("CalArrowLeft", label: String(localized: "Previous")) { step(-1) }
+            arrow("chevron.left", label: String(localized: "Previous")) { step(-1) }
             title
                 .frame(maxWidth: .infinity)
-            arrow("CalArrowRight", label: String(localized: "Next")) { step(1) }
+            arrow("chevron.right", label: String(localized: "Next")) { step(1) }
                 .disabled(!canStepForward)
                 .opacity(canStepForward ? 1 : 0.35)
         }
-        .frame(height: 44)
-        .background { Image.classic("CalBanner").resizable() }
-        .overlay(alignment: .bottom) { Rectangle().fill(Palette.rgb(0x8E949D)).frame(height: 1) }
-        .environment(\.colorScheme, .light)
+        .frame(height: 48)
+        .background(Palette.cell)
     }
 
     private func arrow(_ image: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image.classic(image).frame(width: 54, height: 44).contentShape(Rectangle())
+            Image(systemName: image)
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(Palette.accent)
+                .frame(width: 54, height: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -37,8 +38,8 @@ struct CalendarBanner<Title: View>: View {
 }
 
 extension View {
-    /// Words on Calendar's banner: dark slate, a white edge below.
+    /// Words on the calendar's banner.
     func bannerInk() -> some View {
-        foregroundStyle(Palette.rgb(0x2E3440)).shadow(color: .white, radius: 0, x: 0, y: 1)
+        foregroundStyle(Palette.text)
     }
 }

@@ -177,18 +177,9 @@ struct ShelfView: View {
                     filterBar
                 }
                 .background {
-                    // Newsstand's top plank, scaled up (never stretched) to reach
-                    // under the status bar, and its soft shadow over the shelves.
-                    AspectFillImage(image: .classic("ShelfNavBar"), alignment: .bottom)
-                        .ignoresSafeArea(edges: .top)
+                    Palette.navBarTint.ignoresSafeArea(edges: .top)
                 }
-                .overlay(alignment: .bottom) {
-                    Image.classic("ShelfNavBarShadow")
-                        .resizable()
-                        .frame(height: 30)
-                        .offset(y: 30)
-                        .allowsHitTesting(false)
-                }
+                .overlay(alignment: .bottom) { Palette.goldLine.frame(height: 1) }
                 .zIndex(1)
             }
             .navigationTitle("Shelf")
@@ -228,13 +219,11 @@ struct ShelfView: View {
             if viewport == .zero { scroll.scrollTo(edge: .top) }
             viewport = size
         }
-        .background(WoodBackground().ignoresSafeArea())
+        .background(PinstripeBackground())
         .overlay(alignment: .top) {
             // Centred in the top cubby, clear of the planks.
             if visible.isEmpty {
-                emptyState(color: Palette.rgb(0x6B4420)).frame(height: layout.rowHeight - ShelfLayout.plank)
-                    // The maple stays light in both themes.
-                    .environment(\.colorScheme, .light)
+                emptyState().frame(height: layout.rowHeight - ShelfLayout.plank)
             }
         }
     }
@@ -267,24 +256,23 @@ struct ShelfView: View {
     private var woodHeader: some View {
         ZStack {
             Text("Shelf")
-                .font(.helvetica(20, weight: .bold))
-                .engraved()
+                .font(.serif(fixed: 17))
+                .foregroundStyle(Palette.text)
             HStack {
                 NavigationLink(value: SearchRoute()) {
-                    Image.classic("BarSearch")
+                    Image(systemName: "magnifyingglass").barGlyph()
                 }
-                .buttonStyle(.classicWoodBar)
+                .buttonStyle(.plain)
                 .accessibilityLabel("Search")
                 Spacer()
                 HStack(spacing: 6) {
                     Button { asList.toggle() } label: {
-                        Image(systemName: asList ? "square.grid.3x3.fill" : "list.bullet")
-                            .font(.system(size: 15, weight: .bold))
-                            .frame(width: 22)
+                        Image(systemName: asList ? "square.grid.2x2" : "list.bullet")
+                            .barGlyph()
                     }
-                    .buttonStyle(.classicWoodBar)
+                    .buttonStyle(.plain)
                     .accessibilityLabel(asList ? "Shelves" : "List")
-                    NowPlayingBarButton(onWood: true)
+                    NowPlayingBarButton()
                 }
             }
             .padding(.horizontal, BarMetrics.edgeInset)
@@ -336,7 +324,7 @@ private struct ShelfLayout {
     }
 }
 
-/// One Newsstand cubby with its topics standing on the plank.
+/// One shelf: its topics standing on a gold ledge.
 private struct ShelfRow: View {
     let topics: [ShelfTopic]
     let layout: ShelfLayout
@@ -364,15 +352,13 @@ private struct ShelfRow: View {
             .padding(.bottom, ShelfLayout.footing)
         }
         .frame(height: layout.rowHeight)
-        .background {
-            // The cubby stretches between its fixed side walls, top shading and
-            // plank; the shadow of the plank above falls across its back.
-            Image.classic("ShelfRow", top: 10, leading: ShelfLayout.side, bottom: ShelfLayout.plank,
-                          trailing: ShelfLayout.side)
-                .overlay(alignment: .top) {
-                    Image.classic("ShelfRowShadow", leading: ShelfLayout.side, trailing: ShelfLayout.side)
-                        .frame(height: 46)
-                }
+        .background(alignment: .bottom) {
+            // The ledge the covers stand on: a gold hairline over a faint band.
+            VStack(spacing: 0) {
+                Palette.goldLine.frame(height: 1)
+                Palette.panel.opacity(0.5).frame(height: ShelfLayout.footing)
+            }
+            .padding(.horizontal, RowMetrics.margin)
         }
     }
 }

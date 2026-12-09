@@ -61,11 +61,13 @@ struct CoverImage: View {
     /// Portrait cover sized from its width (≈7:10, like the site). Pass `hiRes` for
     /// large covers (the detail hero) to pull the full-resolution original with a
     /// graceful fallback; lists keep the lightweight embedded thumb.
-    init(url: URL?, width: CGFloat, corner: CGFloat = 0, hiRes: Bool = false) {
+    init(url: URL?, width: CGFloat, corner: CGFloat = 0, hiRes: Bool = false,
+         placeholder: Placeholder = .topic) {
         self.urls = url.map { [$0] } ?? []
         self.width = width
         self.height = CoverAspect.height(forWidth: width)
         self.corner = corner
+        self.placeholder = placeholder
         _image = State(initialValue: ImageCache.cached(urls.first))
     }
 
@@ -307,11 +309,12 @@ struct OfflineBanner: View {
     var body: some View {
         if status.showingSaved {
             Text("Offline — showing a saved copy")
-                .font(.app(.caption, weight: .bold))
-                .engraved()
+                .font(.app(.caption, weight: .medium))
+                .foregroundStyle(Palette.secondaryText)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)
-                .background { Image.classic("BlackBar").resizable() }
+                .background(Palette.panel)
+                .overlay(alignment: .top) { Palette.goldLine.frame(height: 1) }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
@@ -325,7 +328,7 @@ enum RowMetrics {
     /// rows drawn under a list of topics.
     static var bookRowHeight: CGFloat { CoverAspect.height(forWidth: coverWidth) + 16 }
     /// Side margins of a plain-list row, which runs the full width (`plainRow`).
-    static let margin: CGFloat = 10
+    static let margin: CGFloat = 20
     /// A track list's number column at the default text size; it grows with
     /// Dynamic Type (`LectureNumber`, `ZebraRowBackground`).
     static let trackNumberWidth: CGFloat = 34
@@ -372,20 +375,13 @@ struct MediaRow<Detail: View>: View {
 /// hairline edge and a soft shadow, or a grey bust when there is none.
 struct PersonPhoto: View {
     let url: URL?
+    /// The photo's width; it stands portrait, on the covers' 3:4-ish ratio, so
+    /// a lecturer's photo can stand in for a topic's missing cover.
     var size: CGFloat = RowMetrics.avatarSize
 
     var body: some View {
-        CoverImage(url: url, size: size, corner: 4, placeholder: .person)
-            .overlay {
-                RoundedRectangle(cornerRadius: 4)
-                    .strokeBorder(.black.opacity(0.25), lineWidth: 0.5)
-            }
-            // Cast by a shape behind the photo, not by its pixels, so a scrolling
-            // list doesn't render each photo's shadow offscreen.
-            .background {
-                RoundedRectangle(cornerRadius: 4).fill(.white)
-                    .shadow(color: .black.opacity(0.3), radius: size / 40, x: 0, y: size / 50)
-            }
+        CoverImage(url: url, width: size, placeholder: .person)
+            .coverShadow()
             .accessibilityHidden(true)
     }
 }
@@ -561,17 +557,34 @@ extension LectureLine {
     }
 }
 
-/// The blue speaker marking the lecture in the player.
+/// The gold speaker marking the lecture in the player.
 struct SpeakerGlyph: View {
     let height: CGFloat
 
     var body: some View {
-        Image.classic("SpeakerIconBlack")
-            .renderingMode(.template)
+        Image(systemName: "speaker.wave.2.fill")
             .resizable()
             .scaledToFit()
             .frame(height: height)
             .rowForeground(Palette.selection)
+    }
+}
+
+/// A download coming in: a faint ring filling gold clockwise round a small
+/// stop square (a tap stops it).
+struct DownloadRing: View {
+    let progress: Double
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(Palette.separator, lineWidth: 2)
+            Circle().trim(from: 0, to: progress)
+                .stroke(Palette.accent, style: StrokeStyle(lineWidth: 2, lineCap: .butt))
+                .rotationEffect(.degrees(-90))
+            Rectangle().fill(Palette.accent).frame(width: 7, height: 7)
+        }
+        .frame(width: 22, height: 22)
+        .animation(.linear(duration: 0.2), value: progress)
     }
 }
 
@@ -651,7 +664,7 @@ struct LanguageTag: View {
             .font(.helvetica(9, weight: .bold))
             .padding(.horizontal, 3)
             .padding(.vertical, 1)
-            .overlay { RoundedRectangle(cornerRadius: 2).strokeBorder(lineWidth: 1) }
+            .overlay { RoundedRectangle(cornerRadius: 2).strokeBorder(lineWidth: 1).opacity(0.5) }
             .rowForeground(Palette.secondaryText)
             .fixedSize()
             .accessibilityLabel(Locale.current.localizedString(forLanguageCode: code) ?? code)
@@ -811,7 +824,9 @@ struct CheckmarkRow: View {
                     .rowForeground(isSelected ? Palette.accent : Palette.text)
                 Spacer()
                 if isSelected {
-                    Image.classic(highlighted ? "CheckmarkSelected" : "Checkmark")
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Palette.accent)
                 }
             }
         }
@@ -847,5 +862,39 @@ struct OptionPickerView: View {
         }
         .navigationTitle(route.title)
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// A topic on a shelf of covers (Home's new topics): the portrait cover in
+/// its gold frame, the title in the serif and how many lectures it holds. A
+/// tap opens it; a long press offers the shelf.
+struct TopicCard: View {
+    let topic: Topic
+    var width: CGFloat = 124
+    @EnvironmentObject private var router: NavRouter
+
+    var body: some View {
+        Button { router.push(topic) } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                CoverImage(url: topic.coverURL, width: width - 8)
+                    .goldFrame(gap: 3)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(topic.title)
+                        .font(.serif(18, relativeTo: .headline))
+                        .foregroundStyle(Palette.text)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                    Text(topic.lecturesCount > 0 ? String(localized: "\(topic.lecturesCount) lectures") : topic.lecturer.name)
+                        .font(.rowCaption)
+                        .foregroundStyle(Palette.secondaryText)
+                        .lineLimit(1)
+                }
+            }
+            .frame(width: width, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in ShelfActions.show(for: topic) })
+        .accessibilityAction(named: "Shelf") { ShelfActions.show(for: topic) }
     }
 }

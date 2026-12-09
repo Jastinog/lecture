@@ -34,9 +34,11 @@ final class HomeFeedModel: ObservableObject {
 /// Route to every new topic, paged.
 struct NewTopicsRoute: Hashable {}
 
-/// The first tab: search, the lectures being listened to, the lecture of the
-/// day, then five each of the lectures trending (a tap plays one), the newest
-/// topics and the newest selections. The bar's left button opens the listening calendar.
+/// The first tab: the lectures being listened to (the latest as a card), the
+/// lecture of the day, then five each of the lectures trending (a tap plays
+/// one), the newest topics on a shelf of covers and the newest selections.
+/// The bar carries the app's sign, and buttons for search and the listening
+/// calendar.
 struct HomeView: View {
     @ObservedObject private var model = HomeFeedModel.shared
     @ObservedObject private var languages = CatalogLanguageStore.shared
@@ -50,19 +52,28 @@ struct HomeView: View {
 
     var body: some View {
         List {
-            // The search bar heads the table and scrolls away with it.
-            // The languages ride under the field, as a UISearchBar scope bar.
-            SearchBarLink(prompt: String(localized: "Topic, lecture or lecturer"), accessory: { EmptyView() },
-                          scope: { CatalogLanguagePicker() })
+            // The catalog's languages head the page and scroll away with it.
+            CatalogLanguagePicker()
+                .padding(.horizontal, RowMetrics.margin)
+                .padding(.top, 12)
                 .listRowInsets(EdgeInsets())
                 .listRowSeparator(.hidden)
+                .listRowBackground(Palette.cell)
 
             if !unfinished.isEmpty {
                 Section {
                     ForEach(unfinished.indexed, id: \.element.id) { i, item in
-                        ContinueRow(item: item, starter: starter).zebraRow(i)
+                        if i == 0 {
+                            ContinueRow(item: item, starter: starter, featured: true)
+                                .padding(.horizontal, RowMetrics.margin)
+                                .padding(.vertical, 12)
+                                .listRowInsets(EdgeInsets())
+                                .listRowSeparator(.hidden)
+                                .listRowBackground(Palette.cell)
+                        } else {
+                            ContinueRow(item: item, starter: starter).zebraRow(i).plainRow()
+                        }
                     }
-                    .plainRow()
                 } header: {
                     PlainSectionHeader(title: String(localized: "Continue"))
                 }
@@ -100,21 +111,23 @@ struct HomeView: View {
                 }
                 if !feed.newTopics.isEmpty {
                     Section {
-                        Group {
-                            ForEach(feed.newTopics.indexed, id: \.element.id) { i, topic in
-                                TopicRow(topic: topic).zebraRow(i)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(alignment: .top, spacing: 16) {
+                                ForEach(feed.newTopics) { TopicCard(topic: $0) }
                             }
-                            RowLink(value: NewTopicsRoute()) {
-                                Text("All New Topics")
-                                    .font(.groupedLabel)
-                                    .rowForeground(Palette.text)
-                                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                            }
-                            .zebraRow(feed.newTopics.count)
+                            .padding(.horizontal, RowMetrics.margin)
+                            .padding(.vertical, 16)
                         }
-                        .plainRow()
+                        .listRowInsets(EdgeInsets())
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Palette.cell)
                     } header: {
                         PlainSectionHeader(title: String(localized: "New Topics"))
+                            .overlay(alignment: .trailing) {
+                                SectionHeaderButton(title: String(localized: "All")) {
+                                    router.push(NewTopicsRoute())
+                                }
+                            }
                     }
                 }
                 if !feed.selections.isEmpty {
@@ -145,16 +158,22 @@ struct HomeView: View {
         .navigationTitle("Home")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                ClassicTitle(String(localized: "Home"))
+            ToolbarItem(placement: .topBarLeading) { AppWordmark() }
+            // The wordmark stands for the title.
+            ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                NowPlayingBarButton()
+                NavigationLink(value: ListeningCalendarRoute()) {
+                    Image(systemName: "calendar").barGlyph()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "Calendar"))
+                NavigationLink(value: SearchRoute()) {
+                    Image(systemName: "magnifyingglass").barGlyph()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "Search"))
             }
-            // iOS 6 bars held one button a side: "Calendar" opens the
-            // listening calendar, "Now Playing" the player.
-            ClassicToolbarItem(.leading) {
-                NavigationLink(String(localized: "Calendar"), value: ListeningCalendarRoute())
-                    .buttonStyle(.classicBar)
-            }
-            NowPlayingToolbarItem()
         }
         .classicRefreshable { await model.refresh() }
         .onDisappear { starter.cancel() }
@@ -182,6 +201,9 @@ struct HomeView: View {
 private struct ContinueRow: View {
     let item: RecentTopic
     @ObservedObject var starter: LectureStarter
+    /// The latest one, set as a card: its cover, the lecture's progress and
+    /// the saffron play mark.
+    var featured = false
 
     @EnvironmentObject private var player: AudioPlayer
     @EnvironmentObject private var router: NavRouter
@@ -189,9 +211,70 @@ private struct ContinueRow: View {
     @State private var fetched: [Lecture]?
 
     var body: some View {
+        if featured { card } else { row }
+    }
+
+    private var card: some View {
+        let spot = self.spot
+        let duration = spot?.lecture.duration ?? 0
+        let time = entry?.time ?? 0
+        let lectureID = entry?.lectureID
+        let current = lectureID.map { player.isCurrent(topicID: item.id, lectureID: $0) } ?? false
+        return Button(action: resume) {
+            HStack(spacing: 14) {
+                CoverImage(url: item.summary.coverURL, width: 54)
+                    .goldFrame(gap: 3)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(spot.map { $0.lecture.displayTitle(at: $0.index) } ?? fallbackTitle)
+                        .font(.serif(21, relativeTo: .title3))
+                        .foregroundStyle(Palette.text)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                    Text(verbatim: "\(item.title) · \(item.summary.lecturer.name)")
+                        .font(.rowDetail)
+                        .foregroundStyle(Palette.secondaryText)
+                        .lineLimit(1)
+                    if duration > 0 {
+                        HStack(spacing: 8) {
+                            ClassicProgressBar(value: time / duration, height: 8)
+                            Text(verbatim: "−" + formatTime(max(duration - time, 0)))
+                                .font(.rowCaption.monospacedDigit())
+                                .foregroundStyle(Palette.secondaryText)
+                        }
+                        .padding(.top, 4)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                ZStack {
+                    RoundedRectangle(cornerRadius: 2).fill(Palette.saffron)
+                    if starter.loading == rowID {
+                        ProgressView().tint(Palette.onSaffron)
+                    } else {
+                        Image(systemName: current && player.isPlaying ? "pause.fill" : "play.fill")
+                            .font(.system(size: 17))
+                            .foregroundStyle(Palette.onSaffron)
+                    }
+                }
+                .frame(width: 46, height: 46)
+            }
+            .padding(14)
+            .background(Palette.panel)
+            .overlay { Rectangle().strokeBorder(Palette.goldLine, lineWidth: 1) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .task(id: item.id) {
+            guard lectures == nil else { return }
+            fetched = try? await TopicCache.shared.resolve(item.id).detail.lectures
+        }
+    }
+
+    private var row: some View {
         let spot = self.spot
         let lectureID = entry?.lectureID
-        RowButton(action: resume) {
+        return RowButton(action: resume) {
             LectureLine(title: spot.map { $0.lecture.displayTitle(at: $0.index) } ?? fallbackTitle,
                         topic: item.title, lecturer: item.summary.lecturer.name,
                         detail: spot.map { formatTime($0.lecture.duration) }, loading: starter.loading == rowID,

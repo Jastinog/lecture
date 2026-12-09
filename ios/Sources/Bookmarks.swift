@@ -144,7 +144,7 @@ private struct BookmarkLabel: View {
     }
 }
 
-/// UIKit's blue detail-disclosure button, for a row's second action.
+/// The detail button for a row's second action: a gold "i" in a ring.
 struct DetailButton: View {
     let action: () -> Void
 
@@ -155,7 +155,10 @@ struct DetailButton: View {
 
     private struct Style: ButtonStyle {
         func makeBody(configuration: Configuration) -> some View {
-            Image.classic(configuration.isPressed ? "DetailButtonPressed" : "DetailButton")
+            Image(systemName: "info.circle")
+                .font(.system(size: 20, weight: .light))
+                .foregroundStyle(Palette.accent)
+                .opacity(configuration.isPressed ? 0.5 : 1)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }

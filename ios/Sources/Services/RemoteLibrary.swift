@@ -239,7 +239,10 @@ private struct LecturerDTO: Decodable {
     let languages: [LanguageDTO]?
 
     var model: Lecturer {
-        Lecturer(id: id, name: name, photoURL: photoUrl,
+        // Every lecturer the app hears of leaves its photo for the topics
+        // without a cover of their own.
+        LecturerPhotos.remember(photoUrl, for: id)
+        return Lecturer(id: id, name: name, photoURL: photoUrl,
                  level: LecturerLevel(rawValue: level) ?? .disciple,
                  bio: bio, topicsCount: topicsCount, lecturesCount: lecturesCount)
     }
@@ -257,7 +260,7 @@ private struct TopicDTO: Decodable {
     let about: String?
 
     var model: Topic {
-        Topic(id: id, title: title, coverURL: coverUrl, lecturer: lecturer.model,
+        Topic(id: id, title: title, ownCoverURL: coverUrl, lecturer: lecturer.model,
               group: group?.model, languages: languages, lecturesCount: lecturesCount,
               duration: duration, about: about)
     }
@@ -322,12 +325,12 @@ private struct TopicPageDTO: Decodable {
     func model(id: Int? = nil, title: String? = nil) -> TopicPage {
         let id = id ?? self.id, title = title ?? self.title
         let lecturer = lecturer.model
-        let summary = Topic(id: id, title: title, coverURL: coverUrl, lecturer: lecturer.ref,
+        let summary = Topic(id: id, title: title, ownCoverURL: coverUrl, lecturer: lecturer.ref,
                             group: group?.model, languages: languages.map(\.code),
                             lecturesCount: lecturesCount, duration: duration, about: about)
         return TopicPage(
             detail: TopicDetail(id: id, title: title, lecturer: lecturer.name, lecturerID: lecturer.id,
-                                coverURL: coverUrl, lectures: lectures.compactMap(\.model)),
+                                ownCoverURL: coverUrl, lectures: lectures.compactMap(\.model)),
             summary: summary,
             lecturer: lecturer,
             description: about,
@@ -366,7 +369,7 @@ private struct SelectionDTO: Decodable {
     let languages: [String]
 
     func model(lecturer: LecturerRef, within: String?) -> Selection {
-        Selection(id: id, title: title, coverURL: coverUrl, lecturer: lecturer,
+        Selection(id: id, title: title, ownCoverURL: coverUrl, lecturer: lecturer,
                   about: about?.isEmpty == false ? about : nil,
                   holdsSelections: holds == "selections", childrenCount: childrenCount,
                   lecturesCount: lecturesCount, duration: duration, languages: languages,

@@ -1,27 +1,23 @@
 import SwiftUI
 
-// iOS 6's grouped table, drawn here rather than borrowed from `List` (whose
-// sections can't carry a border, and whose rows don't know where they sit). On
-// the pinstripe, each section is a white panel 10pt in from the screen's sides
-// with 8pt corners, a 1px grey border and a white highlight under it, grey
-// hairlines between rows, every row at least 44pt. A selected row's blue is
-// clipped by the panel, so a top or bottom row lights up with rounded corners,
-// as UIKit drew it.
+// The grouped table, drawn here rather than borrowed from `List` (whose
+// sections can't carry a border, and whose rows don't know where they sit).
+// Each section is a panel 20pt in from the screen's sides, square-cornered
+// (2pt) and ruled in a gold hairline, with hairlines between rows, every row at
+// least 48pt. A selected row is tinted gold.
 
 enum GroupedMetrics {
     /// Panel to screen edge.
-    static let margin: CGFloat = 10
-    static let corner: CGFloat = 8
+    static let margin: CGFloat = 20
+    static let corner: CGFloat = 2
     /// Row content to panel edge.
-    static let rowInset: CGFloat = 10
-    static let rowHeight: CGFloat = 44
+    static let rowInset: CGFloat = 16
+    static let rowHeight: CGFloat = 48
 }
 
 extension Palette {
     /// The grouped panel's border and the hairlines between its rows.
-    static let groupedBorder = rgb(0xABABAB, dark: 0x0C0C0C)
-    /// The edge a panel's bottom catches below its border.
-    static let panelHighlight = shade(UIColor(white: 1, alpha: 0.85), dark: UIColor(white: 1, alpha: 0.14))
+    static let groupedBorder = separator
 }
 
 /// A scrolling grouped screen on the pinstripe. Holds `GroupedSection`s and any
@@ -62,20 +58,19 @@ struct GroupedSection<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let header {
-                // UIKit set the title 19pt in from the screen (9 in from the
-                // panel), 13pt below the section above and 9pt over its panel.
                 GroupHeader(header)
-                    .padding(.horizontal, GroupedMetrics.rowInset - 1)
-                    .padding(.vertical, 9)
+                    .padding(.top, 14)
+                    .padding(.bottom, 10)
             }
             panel
             if let footer {
                 GroupFooter(footer)
-                    .padding(.horizontal, GroupedMetrics.rowInset)
-                    .padding(.top, 6)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 8)
             }
         }
-        .padding(.bottom, 14)
+        .padding(.bottom, 18)
     }
 
     private var panel: some View {
@@ -94,14 +89,13 @@ struct GroupedSection<Content: View>: View {
 }
 
 extension View {
-    /// A grouped section's panel around this content: white (dark grey), 8pt corners, the
-    /// grey border, and the white edge its bottom catches in the pinstripe.
+    /// A grouped section's panel around this content: the raised ground,
+    /// square-cornered, ruled in a gold hairline.
     func groupedPanel() -> some View {
         let shape = RoundedRectangle(cornerRadius: GroupedMetrics.corner)
         return background(Palette.panel)
             .clipShape(shape)
-            .overlay { shape.strokeBorder(Palette.groupedBorder, lineWidth: 1) }
-            .background { shape.fill(Palette.panelHighlight).offset(y: 1) }
+            .overlay { shape.strokeBorder(Palette.goldLine, lineWidth: 1) }
     }
 }
 
@@ -115,7 +109,7 @@ private struct GroupedCell<Content: View>: View {
             .padding(.horizontal, GroupedMetrics.rowInset)
             .frame(maxWidth: .infinity, minHeight: GroupedMetrics.rowHeight, alignment: .leading)
             .backgroundPreferenceValue(RowSelectedKey.self) { on in
-                if on { Image.classic("Selection").resizable() }
+                if on { Palette.accent.opacity(0.12) }
             }
     }
 }
@@ -127,8 +121,8 @@ struct RowSelectedKey: PreferenceKey {
     static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
-/// A destructive action as a grouped row: bold, centred, black — iOS 6 Settings'
-/// "Clear History". It confirms with an action sheet.
+/// A destructive action as a grouped row, centred ("Clear History"). It
+/// confirms with an action sheet.
 struct GroupedActionRow: View {
     let title: String
     var message: String?
@@ -147,19 +141,17 @@ struct GroupedActionRow: View {
     }
 }
 
-/// UIKit's big red button (Contacts' "Delete Contact"), on the pinstripe below
-/// a section.
+/// The big destructive button below a section: red words in a red-ruled box.
 struct ClassicDeleteButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
+        let red = Palette.rgb(0xB3382C, dark: 0xE5735F)
         configuration.label
-            .font(.helvetica(18, weight: .bold))
-            .engraved()
+            .font(.helvetica(15, weight: .semibold))
+            .foregroundStyle(red)
             .frame(maxWidth: .infinity)
-            .frame(height: 44)
-            .background {
-                Image.classic(configuration.isPressed ? "BigDeleteButtonPressed" : "BigDeleteButton",
-                              leading: 6, trailing: 6)
-            }
+            .frame(height: 48)
+            .background { RoundedRectangle(cornerRadius: 2).strokeBorder(red.opacity(0.5), lineWidth: 1) }
+            .opacity(configuration.isPressed ? 0.6 : 1)
             .contentShape(Rectangle())
     }
 }

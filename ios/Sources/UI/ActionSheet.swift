@@ -1,8 +1,8 @@
 import SwiftUI
 
-// iOS 6's UIActionSheet: the screen dims, and a translucent slate panel of large
-// pill buttons slides up from the bottom edge, with a dark "Cancel" set apart
-// at the bottom and destructive choices in red. Drawn from UIKit's own artwork.
+// The action sheet: the screen dims, and a panel slides up from the bottom
+// edge — the raised ground under a gold hairline — with its choices as rows,
+// destructive ones in red, and "Cancel" set apart below them.
 
 /// One button of an action sheet.
 struct SheetAction {
@@ -70,68 +70,69 @@ private struct SheetPanel: View {
     let finish: (((() -> Void))?) -> Void
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 0) {
             if let title = sheet.title {
                 Text(title)
-                    .font(.helvetica(13))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.5), radius: 0, x: 0, y: -1)
+                    .font(.app(.footnote))
+                    .foregroundStyle(Palette.secondaryText)
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal, 10)
-                    .padding(.bottom, 4)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 16)
+                    .frame(maxWidth: .infinity)
+                    .overlay(alignment: .bottom) { Palette.separator.frame(height: 1) }
             }
             ForEach(sheet.actions.indices, id: \.self) { i in
                 let action = sheet.actions[i]
                 Button(action.title) { finish(action.action) }
                     .buttonStyle(SheetButtonStyle(kind: action.role == .destructive ? .destructive : .normal))
+                    .overlay(alignment: .bottom) {
+                        if i < sheet.actions.count - 1 { Palette.separator.frame(height: 1) }
+                    }
             }
             Button("Cancel") { finish(nil) }
                 .buttonStyle(SheetButtonStyle(kind: .cancel))
-                .padding(.top, 8)
+                .overlay { RoundedRectangle(cornerRadius: 2).strokeBorder(Palette.goldLine, lineWidth: 1) }
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, sheet.title == nil ? 20 : 14)
-        .padding(.bottom, 20)
+        .padding(.top, 4)
+        .padding(.bottom, 12)
         .frame(maxWidth: .infinity)
         .background {
-            Image.classic("SheetBackground").resizable()
+            Palette.panel
+                .overlay(alignment: .top) { Palette.goldLine.frame(height: 1) }
                 .ignoresSafeArea(edges: .bottom)
         }
     }
 }
 
-/// The sheet's pill buttons: light with dark text, red with white for a
-/// destructive choice, dark with white for "Cancel".
+/// The sheet's choices: plain rows in the text colour, red for a destructive
+/// one; "Cancel" in gold.
 private struct SheetButtonStyle: ButtonStyle {
     enum Kind { case normal, destructive, cancel }
     let kind: Kind
 
     func makeBody(configuration: Configuration) -> some View {
-        let pressed = configuration.isPressed
-        let image: String
-        switch kind {
-        case .normal: image = pressed ? "SheetButtonPressed" : "SheetButton"
-        case .destructive: image = pressed ? "SheetDestroyButtonPressed" : "SheetDestroyButton"
-        // The cancel button has no pressed image; UIKit used the blue one.
-        case .cancel: image = pressed ? "SheetButtonPressed" : "SheetCancelButton"
+        let color: Color = switch kind {
+        case .normal: Palette.text
+        case .destructive: Palette.rgb(0xB3382C, dark: 0xE5735F)
+        case .cancel: Palette.accent
         }
-        let light = kind == .normal && !pressed
         return configuration.label
-            .font(.helvetica(19, weight: .bold))
-            .foregroundStyle(light ? .black : .white)
-            .shadow(color: light ? .white.opacity(0.7) : .black.opacity(0.5), radius: 0, x: 0, y: light ? 1 : -1)
+            .font(.helvetica(17, weight: kind == .cancel ? .semibold : .regular))
+            .foregroundStyle(color)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 20)
             .frame(maxWidth: .infinity)
-            .frame(height: 46)
-            .background { Image.classic(image, leading: 13, trailing: 13) }
+            .frame(height: 54)
+            .background { if configuration.isPressed { Palette.accent.opacity(0.1) } }
             .contentShape(Rectangle())
     }
 }
 
-/// A destructive action confirmed with an action sheet, as iOS 6 confirmed
-/// deleting: tapping shows `message` over a red `confirm` button and "Cancel".
+/// A destructive action confirmed with an action sheet:
+/// tapping shows `message` over a red `confirm` choice and "Cancel".
 struct ConfirmingButton<Label: View>: View {
     var message: String?
     let confirm: String

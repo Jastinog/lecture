@@ -66,7 +66,8 @@ struct Language: Identifiable, Hashable, Codable {
 struct Topic: Identifiable, Hashable, Codable {
     let id: Int
     let title: String
-    var coverURL: URL? = nil
+    /// The topic's own cover, if it has one (see `coverURL`).
+    var ownCoverURL: URL? = nil
     var lecturer: LecturerRef
     var group: TopicGroup? = nil
     var languages: [String] = []
@@ -74,6 +75,16 @@ struct Topic: Identifiable, Hashable, Codable {
     /// All the lectures together, in seconds.
     var duration: Double = 0
     var about: String? = nil
+
+    /// What stands for the topic: its cover, or its lecturer's photo when it
+    /// has none.
+    var coverURL: URL? { ownCoverURL ?? LecturerPhotos.url(for: lecturer.id) }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, lecturer, group, languages, lecturesCount, duration, about
+        // Saved under its old name, so shelves and history kept before stay readable.
+        case ownCoverURL = "coverURL"
+    }
 }
 
 /// A lecturer's own grouping of their lectures across topics (the backend's
@@ -83,7 +94,7 @@ struct Selection: Identifiable, Hashable {
     /// The backend's id.
     let id: Int
     let title: String
-    var coverURL: URL? = nil
+    var ownCoverURL: URL? = nil
     var lecturer: LecturerRef
     var about: String? = nil
     /// True for a folder of selections, false for a list of lectures.
@@ -104,6 +115,9 @@ struct Selection: Identifiable, Hashable {
     /// topic only through `TopicCache`.
     var topicID: Int { -id }
 
+    /// Its cover, or its lecturer's photo when it has none.
+    var coverURL: URL? { ownCoverURL ?? LecturerPhotos.url(for: lecturer.id) }
+
     /// "Bhagavad-gita · Chapter 2": a selection's title after the ones it sits in.
     static func trail(_ titles: [String?]) -> String {
         titles.compactMap { $0 }.joined(separator: " · ")
@@ -112,7 +126,7 @@ struct Selection: Identifiable, Hashable {
     /// A list of lectures as the topic it opens as.
     var asTopic: Topic {
         Topic(id: topicID, title: Self.trail([within, title]),
-              coverURL: coverURL, lecturer: lecturer, languages: languages,
+              ownCoverURL: ownCoverURL, lecturer: lecturer, languages: languages,
               lecturesCount: lecturesCount, duration: duration, about: about)
     }
 }
@@ -149,8 +163,18 @@ struct TopicDetail: Identifiable, Hashable, Codable {
     let title: String
     let lecturer: String
     var lecturerID: Int? = nil
-    let coverURL: URL?
+    /// The topic's own cover, if it has one (see `coverURL`).
+    let ownCoverURL: URL?
     let lectures: [Lecture]
+
+    /// Its cover, or its lecturer's photo when it has none.
+    var coverURL: URL? { ownCoverURL ?? lecturerID.flatMap(LecturerPhotos.url(for:)) }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, lecturer, lecturerID, lectures
+        // Saved under its old name, so downloads kept before stay readable.
+        case ownCoverURL = "coverURL"
+    }
 
     var totalDuration: Double { lectures.reduce(0) { $0 + $1.duration } }
 
@@ -166,7 +190,7 @@ struct TopicDetail: Identifiable, Hashable, Codable {
     func only(language: String?) -> TopicDetail {
         guard let language else { return self }
         return TopicDetail(id: id, title: title, lecturer: lecturer, lecturerID: lecturerID,
-                           coverURL: coverURL, lectures: lectures.filter { $0.language == language })
+                           ownCoverURL: ownCoverURL, lectures: lectures.filter { $0.language == language })
     }
 }
 
@@ -196,4 +220,35 @@ struct CatalogPage {
     let page: Int
     let pages: Int
     let count: Int
+}
+
+/// Each lecturer's photo by id, kept between launches: it stands for any topic
+/// or selection of theirs without a cover of its own — saved ones too (shelf,
+/// history, downloads), which carry only the lecturer's id.
+enum LecturerPhotos {
+    private static let key = "lecturer.photos"
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var photos: [Int: URL] = {
+        let saved = UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:]
+        return Dictionary(uniqueKeysWithValues: saved.compactMap { id, url in
+            Int(id).flatMap { id in URL(string: url).map { (id, $0) } }
+        })
+    }()
+
+    static func url(for lecturerID: Int) -> URL? {
+        lock.withLock { photos[lecturerID] }
+    }
+
+    static func remember(_ url: URL?, for lecturerID: Int) {
+        guard let url else { return }
+        let changed: [Int: URL]? = lock.withLock {
+            guard photos[lecturerID] != url else { return nil }
+            photos[lecturerID] = url
+            return photos
+        }
+        guard let changed else { return }
+        UserDefaults.standard.set(
+            Dictionary(uniqueKeysWithValues: changed.map { (String($0.key), $0.value.absoluteString) }),
+            forKey: key)
+    }
 }

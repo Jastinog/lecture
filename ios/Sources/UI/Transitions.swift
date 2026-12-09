@@ -167,7 +167,7 @@ final class TabBarTracker: ObservableObject {
     static let shared = TabBarTracker()
     /// The room the bar takes at the foot of every stack, given as safe area
     /// so lists scroll their last rows clear of it.
-    nonisolated static let barHeight: CGFloat = 49
+    nonisolated static let barHeight: CGFloat = 52
     /// How far the bar is shifted left or right of its place.
     @Published private(set) var offset: CGFloat = 0
     @Published private(set) var hidden = false

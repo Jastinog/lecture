@@ -150,10 +150,9 @@ enum CalendarMonth {
     }
 }
 
-/// Calendar's month view, from MobileCal's own tiles: the month named on the
-/// banner with the weekdays under it, a grid of day tiles over the month
-/// gradient — today in slate, the chosen day in blue, a dot under each day
-/// listened on.
+/// The month: its name on the banner with the weekdays under it, then the
+/// days — today framed in gold, the chosen day filled gold, a gold dot under
+/// each day listened on.
 private struct CalendarMonthGrid: View {
     let month: Date
     let selected: Date
@@ -168,29 +167,28 @@ private struct CalendarMonthGrid: View {
             banner
             grid
         }
-        .environment(\.colorScheme, .light)
     }
 
     private var banner: some View {
         let thisMonth = calendar.isDate(month, equalTo: Date(), toGranularity: .month)
-        return CalendarBanner(canStepForward: !thisMonth, step: step) {
-            Text(month.formatted(.dateTime.month(.wide).year()))
-                .font(.helvetica(20, weight: .bold))
-                .bannerInk()
-                .padding(.bottom, 12)
-        }
-        .overlay(alignment: .bottom) {
+        return VStack(spacing: 0) {
+            CalendarBanner(canStepForward: !thisMonth, step: step) {
+                Text(month.formatted(.dateTime.month(.wide).year()))
+                    .font(.serif(fixed: 20))
+                    .bannerInk()
+            }
             HStack(spacing: 0) {
                 ForEach(CalendarMonth.weekdays, id: \.self) { day in
-                    Text(day)
-                        .font(.helvetica(10, weight: .bold))
-                        .bannerInk()
+                    Text(day.uppercased())
+                        .font(.label)
+                        .foregroundStyle(Palette.secondaryText)
                         .frame(maxWidth: .infinity)
                 }
             }
-            .padding(.bottom, 3)
-            .allowsHitTesting(false)
+            .padding(.horizontal, 8)
+            .frame(height: 24, alignment: .top)
         }
+        .background(Palette.cell)
     }
 
     private var grid: some View {
@@ -203,29 +201,34 @@ private struct CalendarMonthGrid: View {
                 .frame(height: 44)
             }
         }
-        .background { Image.classic("CalMonthGradient").resizable() }
-        .overlay(alignment: .top) { Image.classic("CalMonthShadow").resizable().frame(height: 7) }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(Palette.cell)
+        .overlay(alignment: .top) { Palette.goldLine.frame(height: 1) }
+        .overlay(alignment: .bottom) { Palette.separator.frame(height: 1) }
     }
 
     private func tile(_ day: Date) -> some View {
         let inMonth = calendar.isDate(day, equalTo: month, toGranularity: .month)
         let isToday = calendar.isDateInToday(day)
         let isSelected = calendar.isDate(day, inSameDayAs: selected)
-        let lit = isToday || isSelected
         let heard = listened(day)
 
         return Button { pick(day) } label: {
             VStack(spacing: 3) {
                 Text("\(calendar.component(.day, from: day))")
-                    .font(.helvetica(22, weight: .bold))
-                    .foregroundStyle(lit ? Color.white : (inMonth ? Palette.rgb(0x4B5563) : Palette.rgb(0x9FA4AD)))
-                    .shadow(color: lit ? .black.opacity(0.5) : .white, radius: 0, x: 0, y: lit ? -1 : 1)
-                Image.classic(lit ? (isSelected ? "CalMarkerSelected" : "CalMarkerToday") : "CalMarker")
+                    .font(.helvetica(18, weight: isSelected || isToday ? .semibold : .regular).monospacedDigit())
+                    .foregroundStyle(isSelected ? Palette.onSaffron
+                                     : inMonth ? Palette.text : Palette.secondaryText.opacity(0.5))
+                Rectangle()
+                    .fill(isSelected ? Palette.onSaffron : Palette.accent)
+                    .frame(width: 5, height: 5)
+                    .rotationEffect(.degrees(45))
                     .opacity(heard ? 1 : 0)
             }
-            .padding(.top, 4)
+            .padding(.top, 2)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background { background(isToday: isToday, isSelected: isSelected) }
+            .background { background(isToday: isToday, isSelected: isSelected).padding(2) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -238,12 +241,9 @@ private struct CalendarMonthGrid: View {
     @ViewBuilder
     private func background(isToday: Bool, isSelected: Bool) -> some View {
         if isSelected {
-            Image.classic(isToday ? "CalMonthTileTodaySelected" : "CalMonthTileSelected",
-                          top: 2, leading: isToday ? 7 : 1, bottom: 2, trailing: isToday ? 7 : 1)
+            RoundedRectangle(cornerRadius: 2).fill(Palette.accent)
         } else if isToday {
-            Image.classic("CalMonthTileToday", top: 2, leading: 7, bottom: 2, trailing: 7)
-        } else {
-            Image.classic("CalMonthTile", top: 2, leading: 1, bottom: 1, trailing: 2)
+            RoundedRectangle(cornerRadius: 2).strokeBorder(Palette.accent, lineWidth: 1)
         }
     }
 }

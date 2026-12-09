@@ -55,13 +55,13 @@ targets:
           - ru
           - uk
         UILaunchScreen: {}
-        # The iOS 6 look draws its own glossy bars; opt out of Liquid Glass so
-        # UIKit keeps the classic opaque bars the appearance proxies style.
+        # The app draws its own flat bars; opt out of Liquid Glass so UIKit
+        # keeps the opaque bars the appearance proxies style.
         UIDesignRequiresCompatibility: true
-        # White status-bar text everywhere: it sits on the blue, wooden or
-        # black bars on every screen.
+        # Status-bar text follows the theme: light on the storm-cloud bars,
+        # dark on the paper ones.
         UIViewControllerBasedStatusBarAppearance: false
-        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UIStatusBarStyle: UIStatusBarStyleDefault
         UIBackgroundModes:
           - audio
         UISupportedInterfaceOrientations:

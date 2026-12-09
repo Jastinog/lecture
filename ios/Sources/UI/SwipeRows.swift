@@ -125,36 +125,29 @@ private struct ClassicSwipeList: ViewModifier {
     }
 }
 
-/// UITableView's delete-confirmation button: the glossy red bezel, white
-/// engraved title.
+/// A row's swipe button: a square red (or gold) block with its word.
 private struct RowSwipeButtonStyle: ButtonStyle {
     let tint: RowSwipeTint
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.helvetica(15, weight: .bold))
-            .engraved()
+            .font(.helvetica(14, weight: .semibold))
+            .foregroundStyle(tint == .red ? Color.white : Palette.onSaffron)
             .lineLimit(1)
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 12)
             .frame(minWidth: 64)
             .frame(height: 34)
-            .background { bezel(pressed: configuration.isPressed) }
+            .background {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(tint == .red ? Palette.rgb(0xB3382C) : Palette.accent)
+                    .opacity(configuration.isPressed ? 0.75 : 1)
+            }
             .contentShape(Rectangle())
-    }
-
-    @ViewBuilder
-    private func bezel(pressed: Bool) -> some View {
-        let image = Image.classic(pressed ? "DeleteButtonPressed" : "DeleteButton", leading: 8, trailing: 8)
-        switch tint {
-        case .red: image
-        // No blue original exists; the red bezel turned blue.
-        case .blue: image.hueRotation(.degrees(218))
-        }
     }
 }
 
-/// The edit-mode minus: UIKit's red disc with a white bar that turns upright
-/// while the row's "Delete" is out.
+/// The edit-mode minus: a red disc with a white bar that turns upright while
+/// the row's "Delete" is out.
 private struct RemoveControl: View {
     static let width: CGFloat = 38
 
@@ -163,15 +156,13 @@ private struct RemoveControl: View {
 
     var body: some View {
         Button(action: action) {
-            Image.classic("RemoveControl")
+            Circle().fill(Palette.rgb(0xB3382C))
+                .frame(width: 22, height: 22)
                 .overlay {
-                    RoundedRectangle(cornerRadius: 1)
+                    Rectangle()
                         .fill(.white)
-                        .frame(width: 13, height: 4)
-                        .shadow(color: .black.opacity(0.35), radius: 0, x: 0, y: -1)
+                        .frame(width: 11, height: 2)
                         .rotationEffect(.degrees(turned ? -90 : 0))
-                        // The disc's shadow sits below it; centre the bar on the disc.
-                        .offset(y: -0.5)
                 }
                 .frame(width: Self.width, height: 44, alignment: .leading)
                 .contentShape(Rectangle())

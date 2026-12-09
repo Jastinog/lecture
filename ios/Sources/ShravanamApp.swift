@@ -57,6 +57,17 @@ enum SidebarTab: String, CaseIterable, Identifiable {
     }
 
     /// The tab's icon: UIKit's own iOS 6 templates where one fits, else drawn.
+    /// The tab's glyph (SF Symbols, drawn light).
+    var symbol: String {
+        switch self {
+        case .home:      return "house"
+        case .lecturers: return "person"
+        case .downloads: return "arrow.down.to.line"
+        case .history:   return "clock"
+        case .settings:  return "gearshape"
+        }
+    }
+
     var icon: TabIcon {
         switch self {
         case .home:      return .home
@@ -98,6 +109,9 @@ struct RootView: View {
             }
             // Coming back picks up what other devices changed; leaving sends
             // what changed here.
+            #if DEBUG
+            .task { await DebugLaunch.run(selection: $selection, player: player) }
+            #endif
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
                 case .active: SyncEngine.shared.sync()
@@ -176,3 +190,37 @@ private struct TabBarOverlay: View {
         }
     }
 }
+
+#if DEBUG
+/// Opens a screen at launch for screenshots, from launch arguments:
+/// `-debugTab lecturers` picks a tab; `-debugOpen topic:45`, `lecturer:1`,
+/// `play:45`, `search`, `calendar` or `new` opens a page on it.
+@MainActor
+private enum DebugLaunch {
+    private static let starter = LectureStarter()
+
+    static func run(selection: Binding<SidebarTab>, player: AudioPlayer) async {
+        let defaults = UserDefaults.standard
+        if let tab = defaults.string(forKey: "debugTab").flatMap(SidebarTab.init(rawValue:)) {
+            selection.wrappedValue = tab
+        }
+        guard let open = defaults.string(forKey: "debugOpen") else { return }
+        let router = selection.wrappedValue.router
+        let parts = open.split(separator: ":").map(String.init)
+        let id = parts.count > 1 ? Int(parts[1]) : nil
+        try? await Task.sleep(for: .milliseconds(600))
+        switch parts[0] {
+        case "topic":
+            if let id, let page = try? await TopicCache.shared.resolve(id) { router.push(page.detail) }
+        case "lecturer":
+            if let id { router.push(LecturerRef(id: id, name: "")) }
+        case "play":
+            if let id { starter.play("debug", topicID: id, lectureID: nil, player: player, router: router) }
+        case "search": router.push(SearchRoute())
+        case "calendar": router.push(ListeningCalendarRoute())
+        case "new": router.push(NewTopicsRoute())
+        default: break
+        }
+    }
+}
+#endif

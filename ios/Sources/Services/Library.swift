@@ -253,7 +253,7 @@ private extension TopicCache {
 extension Topic {
     /// A list card for a topic known only by its playable detail (a download).
     init(_ detail: TopicDetail) {
-        self.init(id: detail.id, title: detail.title, coverURL: detail.coverURL,
+        self.init(id: detail.id, title: detail.title, ownCoverURL: detail.ownCoverURL,
                   lecturer: LecturerRef(id: detail.lecturerID ?? 0, name: detail.lecturer),
                   lecturesCount: detail.lectures.count, duration: detail.totalDuration)
     }
