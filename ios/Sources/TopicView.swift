@@ -48,7 +48,6 @@ struct TopicView: View {
         .background(Palette.cell)
         .classicNavigationTitle(page?.detail.title ?? seed?.title ?? "")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { NowPlayingToolbarItem() }
         .task(id: id) { await load() }
     }
 

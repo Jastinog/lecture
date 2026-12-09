@@ -27,7 +27,6 @@ struct ListeningCalendarView: View {
         }
         .classicNavigationTitle(String(localized: "Listening Calendar"))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { NowPlayingToolbarItem() }
         .onDisappear { starter.cancel() }
     }
 

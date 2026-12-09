@@ -76,7 +76,6 @@ struct SelectionFolderView: View {
         }
         .classicNavigationTitle(selection.title)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { NowPlayingToolbarItem() }
         .task(id: language) { await load() }
     }
 

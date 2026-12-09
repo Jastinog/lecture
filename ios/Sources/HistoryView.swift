@@ -52,7 +52,6 @@ struct HistoryView: View {
                 .buttonStyle(.classicBar)
                 .disabled(lectures.isEmpty)
             }
-            NowPlayingToolbarItem()
         }
         .onDisappear { starter.cancel() }
         .libraryDestinations()

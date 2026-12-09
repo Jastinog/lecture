@@ -18,9 +18,6 @@ struct SettingsView: View {
             aboutSection
         }
         .rootNavigationTitle("Settings")
-        .toolbar {
-            NowPlayingToolbarItem()
-        }
         .libraryDestinations()
         .navigationDestination(for: VinylSoundRoute.self) { _ in
             VinylSoundView().classicBackButton()

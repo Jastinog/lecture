@@ -122,7 +122,6 @@ struct CatalogView: View {
             ToolbarItem(placement: .principal) {
                 ClassicTitle(title)
             }
-            NowPlayingToolbarItem()
         }
         .classicRefreshable { await vm.refresh() }
         // Loads at first, and again whenever the catalog language changes.

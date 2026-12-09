@@ -1,6 +1,22 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ left": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "осталось %@"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "залишилось %@"
+          }
+        }
+      }
+    },
     "%@ left in the lecture": {
       "localizations": {
         "ru": {
@@ -4814,6 +4830,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "тривалість"
+          }
+        }
+      }
+    },
+    "Opens the player": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открывает плеер"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкриває плеєр"
           }
         }
       }

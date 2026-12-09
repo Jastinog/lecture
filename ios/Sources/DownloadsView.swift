@@ -48,7 +48,6 @@ struct DownloadsView: View {
                 .buttonStyle(.classicBar)
                 .disabled(dl.finishedTopics.isEmpty)
             }
-            NowPlayingToolbarItem()
         }
         .libraryDestinations()
     }

@@ -875,37 +875,6 @@ struct ClassicEditButton: View {
     }
 }
 
-// MARK: - Now Playing button
-
-/// "Now Playing": a gold sound-wave glyph in the bar while a lecture is
-/// loaded; it pushes the player onto the current stack.
-struct NowPlayingBarButton: View {
-    /// Kept for callers on the shelf.
-    var onWood = false
-    @EnvironmentObject private var player: AudioPlayer
-
-    var body: some View {
-        if player.topic != nil {
-            NavigationLink(value: NowPlayingRoute()) {
-                Image(systemName: "waveform")
-                    .font(.system(size: 18, weight: .light))
-                    .foregroundStyle(Palette.accent)
-                    .symbolEffect(.variableColor.iterative, isActive: player.isPlaying)
-                    .frame(width: 44, height: 44)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Now Playing")
-        }
-    }
-}
-
-/// The trailing bar slot for `NowPlayingBarButton`.
-struct NowPlayingToolbarItem: ToolbarContent {
-    var body: some ToolbarContent {
-        ClassicToolbarItem(.trailing) { NowPlayingBarButton() }
-    }
-}
-
 // MARK: - Activity indicator
 
 /// The activity indicator, in grey (white on dark artwork), large when asked.

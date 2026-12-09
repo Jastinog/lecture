@@ -122,7 +122,6 @@ struct LecturersView: View {
         .plainBackground()
         .rootNavigationTitle("Lecturers")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { NowPlayingToolbarItem() }
         .classicRefreshable { await vm.refresh() }
         // Loads at first, and again whenever the catalog language changes.
         .task(id: languages.language) {
@@ -301,7 +300,6 @@ struct LecturerView: View {
         .topicRowsOmit(.lecturer)
         .classicNavigationTitle(lecturer?.name ?? fallbackName)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { NowPlayingToolbarItem() }
         .task { await loadLecturer() }
         .task(id: language) { await loadTopics(language) }
         .task(id: language) { await loadSelections(language) }

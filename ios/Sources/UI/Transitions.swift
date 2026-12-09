@@ -168,6 +168,15 @@ final class TabBarTracker: ObservableObject {
     /// The room the bar takes at the foot of every stack, given as safe area
     /// so lists scroll their last rows clear of it.
     nonisolated static let barHeight: CGFloat = 52
+    /// The mini player's strip over the bar, while a lecture is loaded.
+    nonisolated static let miniPlayerHeight: CGFloat = 56
+    /// The room the screens keep clear at their foot: the bar, and the mini
+    /// player over it while one shows.
+    private(set) var inset: CGFloat = barHeight
+    /// The stacks, and the stack entries that hide the bar, whose safe area
+    /// follows `inset`.
+    private let stacks = NSHashTable<UIViewController>.weakObjects()
+    private let hiders = NSHashTable<UIViewController>.weakObjects()
     /// How far the bar is shifted left or right of its place.
     @Published private(set) var offset: CGFloat = 0
     @Published private(set) var hidden = false
@@ -194,6 +203,25 @@ final class TabBarTracker: ObservableObject {
         hidden = !shown
     }
 
+    /// Shows or hides the mini player's room at the foot of every screen.
+    func setMiniPlayer(_ shown: Bool) {
+        let inset = Self.barHeight + (shown ? Self.miniPlayerHeight : 0)
+        guard inset != self.inset else { return }
+        self.inset = inset
+        for stack in stacks.allObjects { stack.additionalSafeAreaInsets.bottom = inset }
+        for hider in hiders.allObjects { hider.additionalSafeAreaInsets.bottom = -inset }
+    }
+
+    func register(stack: UIViewController) {
+        stacks.add(stack)
+        stack.additionalSafeAreaInsets.bottom = inset
+    }
+
+    func register(hider: UIViewController) {
+        hiders.add(hider)
+        hider.additionalSafeAreaInsets.bottom = -inset
+    }
+
     @objc private func step() {
         guard let view, let container else { return }
         let frame = view.layer.presentation()?.frame ?? view.frame
@@ -203,7 +231,7 @@ final class TabBarTracker: ObservableObject {
 }
 
 /// Marks a screen that hides the tab bar: it gives back the room the bar's
-/// screens keep clear (`TabBarTracker.barHeight`), and the bar slides off
+/// screens keep clear (`TabBarTracker.inset`), and the bar slides off
 /// with the screen it was on.
 struct TabBarHider: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> Probe { Probe() }
@@ -220,7 +248,7 @@ struct TabBarHider: UIViewControllerRepresentable {
             // The stack entry hosting this probe is one of its ancestors.
             var ancestor = parent
             while let vc = ancestor, !(vc.parent is UINavigationController) { ancestor = vc.parent }
-            ancestor?.additionalSafeAreaInsets.bottom = -TabBarTracker.barHeight
+            if let ancestor { TabBarTracker.shared.register(hider: ancestor) }
         }
     }
 }
@@ -231,7 +259,7 @@ extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
     override open func viewDidLoad() {
         super.viewDidLoad()
         interactivePopGestureRecognizer?.delegate = self
-        additionalSafeAreaInsets.bottom = TabBarTracker.barHeight
+        TabBarTracker.shared.register(stack: self)
     }
 
     public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {

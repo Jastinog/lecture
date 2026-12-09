@@ -173,7 +173,6 @@ struct HomeView: View {
             // The wordmark stands for the title.
             ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
             ToolbarItemGroup(placement: .topBarTrailing) {
-                NowPlayingBarButton()
                 NavigationLink(value: ListeningCalendarRoute()) {
                     CalendarGlyph().frame(width: 40, height: 44).contentShape(Rectangle())
                 }
@@ -236,14 +235,20 @@ private struct ContinueRow: View {
                            subtitle: "\(item.title) · \(item.summary.lecturer.name)",
                            prominent: true, loading: starter.loading == rowID,
                            playing: current && player.isPlaying, action: resume) {
-            if duration > 0 {
+            // The lecture's share heard, from its length when known, else as saved.
+            let fraction = duration > 0 ? time / duration : (entry?.fraction ?? item.fraction)
+            if fraction > 0 {
                 HStack(spacing: 8) {
-                    ClassicProgressBar(value: time / duration, height: 8)
-                    Text(verbatim: "−" + formatTime(max(duration - time, 0)))
-                        .font(.rowCaption.monospacedDigit())
-                        .foregroundStyle(Palette.secondaryText)
+                    ClassicProgressBar(value: fraction, height: 8)
+                    if duration > 0 {
+                        Text("\(formatTime(max(duration - time, 0))) left")
+                            .font(.rowCaption.monospacedDigit())
+                            .foregroundStyle(Palette.secondaryText)
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
                 }
-                .padding(.top, 4)
+                .padding(.top, 6)
             }
         }
         .task(id: item.id) {
@@ -333,8 +338,9 @@ struct FeatureCard<Footer: View>: View {
                 playMark
             }
             .padding(14)
+            // A panel without a rule of its own: the section's gold line over
+            // it and the cover's frame are enough lines.
             .background(Palette.panel)
-            .overlay { Rectangle().strokeBorder(Palette.goldLine, lineWidth: 1) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

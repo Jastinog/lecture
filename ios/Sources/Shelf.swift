@@ -272,7 +272,6 @@ struct ShelfView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(asList ? "Shelves" : "List")
-                    NowPlayingBarButton()
                 }
             }
             .padding(.horizontal, BarMetrics.edgeInset)

@@ -690,9 +690,30 @@ struct LanguagePicker: View {
     @Binding var selection: String?
 
     var body: some View {
-        ClassicSegmentedControl(
-            options: [(nil, String(localized: "All"))] + languages.map { (Optional($0.code), $0.name) },
-            selection: $selection, skin: .blue)
+        let options = [(code: String?.none, name: String(localized: "All"))]
+            + languages.map { (code: Optional($0.code), name: $0.name) }
+        // Words in a row from the left edge, the chosen one in full ink over a
+        // short gold rule: a quiet filter, not a boxed control.
+        HStack(spacing: 22) {
+            ForEach(options, id: \.code) { option in
+                let on = option.code == selection
+                Button { selection = option.code } label: {
+                    Text(option.name)
+                        .font(.helvetica(15, weight: on ? .semibold : .regular))
+                        .foregroundStyle(on ? Palette.text : Palette.secondaryText)
+                        .lineLimit(1)
+                        .padding(.vertical, 8)
+                        .overlay(alignment: .bottom) {
+                            if on { Palette.accent.frame(height: 2) }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+            Spacer(minLength: 0)
+        }
+        .animation(.easeOut(duration: 0.15), value: selection)
     }
 }
 

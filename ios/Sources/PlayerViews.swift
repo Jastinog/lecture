@@ -706,3 +706,80 @@ struct SpeedView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 }
+
+// MARK: - Mini player
+
+/// The lecture in the player, in a strip over the tab bar: its cover, title
+/// and "Topic · Lecturer", play/pause, and the lecture's progress as a gold
+/// line along the top. A tap opens the player on the current tab.
+struct MiniPlayerBar: View {
+    let open: () -> Void
+    @EnvironmentObject private var player: AudioPlayer
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Button(action: open) {
+                HStack(spacing: 12) {
+                    CoverImage(url: player.topic?.coverURL, width: 28)
+                        .overlay { Rectangle().strokeBorder(Palette.goldLine, lineWidth: 1) }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(player.currentLecture?.displayTitle(at: player.currentIndex) ?? player.topic?.title ?? "")
+                            .font(.rowTitle)
+                            .foregroundStyle(Palette.text)
+                        Text(verbatim: subtitle)
+                            .font(.rowCaption)
+                            .foregroundStyle(Palette.secondaryText)
+                    }
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(String(localized: "Opens the player"))
+
+            Button { player.togglePlayPause() } label: {
+                ZStack {
+                    if player.isBuffering {
+                        ProgressView().tint(Palette.accent)
+                    } else {
+                        Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                            .font(.system(size: 20))
+                            .foregroundStyle(Palette.accent)
+                    }
+                }
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(player.isPlaying ? String(localized: "Pause") : String(localized: "Play"))
+        }
+        .padding(.leading, RowMetrics.margin)
+        .padding(.trailing, RowMetrics.margin - 10)
+        .frame(height: TabBarTracker.miniPlayerHeight)
+        .background(Palette.navBarTint)
+        .overlay(alignment: .top) { MiniPlayerProgress(clock: player.clock) }
+    }
+
+    private var subtitle: String {
+        [player.topic?.title, player.topic?.lecturer].compactMap { $0 }.filter { !$0.isEmpty }
+            .joined(separator: " · ")
+    }
+}
+
+/// The mini player's progress: a gold line over the hairline, redrawn with
+/// the clock alone.
+private struct MiniPlayerProgress: View {
+    @ObservedObject var clock: PlaybackClock
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Palette.goldLine
+                Palette.accent.frame(width: geo.size.width * clock.fraction)
+            }
+        }
+        .frame(height: 2)
+    }
+}

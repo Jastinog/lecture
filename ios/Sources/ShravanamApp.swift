@@ -155,9 +155,8 @@ struct RootView: View {
 extension RootView {
     /// Every section's stack stays mounted (only the selected one is visible), so
     /// switching tabs keeps scroll positions and open pages, like a real tab bar.
-    /// There's no mini player: as in iOS 6 Music, a "Now Playing" button in
-    /// each bar pushes the player. The keyboard slides over the tab bar, as it
-    /// did on iOS 6.
+    /// While a lecture is loaded, a mini player rides over the tab bar; a tap
+    /// on it pushes the player. The keyboard slides over the tab bar.
     ///
     /// The bar lies over the stacks, which keep clear of it through their safe
     /// area (`TabBarTracker.barHeight`), so hiding it never resizes a screen; it slides
@@ -183,14 +182,24 @@ extension RootView {
 private struct TabBarOverlay: View {
     @Binding var selection: SidebarTab
     @ObservedObject private var tracker = TabBarTracker.shared
+    @EnvironmentObject private var player: AudioPlayer
 
     var body: some View {
-        if !tracker.hidden {
-            VStack(spacing: 0) {
-                OfflineBanner()
-                ClassicTabBar(selection: $selection) { $0.router.popToRoot() }
+        Group {
+            if !tracker.hidden {
+                VStack(spacing: 0) {
+                    OfflineBanner()
+                    if player.topic != nil {
+                        MiniPlayerBar { selection.router.push(NowPlayingRoute()) }
+                    }
+                    ClassicTabBar(selection: $selection) { $0.router.popToRoot() }
+                }
+                .offset(x: tracker.offset)
             }
-            .offset(x: tracker.offset)
+        }
+        // Screens keep clear of the mini player while it shows.
+        .onChange(of: player.topic != nil, initial: true) { _, shown in
+            tracker.setMiniPlayer(shown)
         }
     }
 }
