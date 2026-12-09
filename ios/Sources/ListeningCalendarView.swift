@@ -218,7 +218,8 @@ private struct CalendarMonthGrid: View {
         return Button { pick(day) } label: {
             Text("\(calendar.component(.day, from: day))")
                 .font(.helvetica(18, weight: isSelected || isToday || heard ? .semibold : .regular).monospacedDigit())
-                .foregroundStyle(isSelected ? Palette.onSaffron
+                // The ground's own colour on the gold tile: cream in light, storm in dark.
+                .foregroundStyle(isSelected ? Palette.cell
                                  : heard && inMonth ? Palette.accent
                                  : future || !inMonth ? Palette.secondaryText.opacity(0.35)
                                  : Palette.text)
