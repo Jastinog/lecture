@@ -8,19 +8,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lectures"
+            "value" : "Shravanam"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Лекции"
+            "value" : "Шраванам"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Лекції"
+            "value" : "Шраванам"
           }
         }
       }

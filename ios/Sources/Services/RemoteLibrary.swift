@@ -16,7 +16,7 @@ struct RemoteLibrary: LibraryProviding {
         return URLSession(configuration: config)
     }()
 
-    private static let log = Logger(subsystem: "com.personal.lecture", category: "api")
+    private static let log = Logger(subsystem: "com.personal.shravanam", category: "api")
 
     func groups() async throws -> [TopicGroup] {
         try await get([GroupDTO].self, "groups/").map(\.model)

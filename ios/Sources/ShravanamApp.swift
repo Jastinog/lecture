@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 @main
-struct LectureApp: App {
+struct ShravanamApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     init() {

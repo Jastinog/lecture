@@ -296,8 +296,8 @@ for size, y0, label, named in ((228, 80, "114 px · Retina", True), (114, 360, "
     sheet.alpha_composite(masked(final, size), (x, y0))
     if named:
         y = y0 + size + 22
-        d.text((x + size // 2 + 1, y + 2), "Lectures", font=caption, fill=(0, 0, 0), anchor="mm")
-        d.text((x + size // 2, y), "Lectures", font=caption, fill=(255, 255, 255), anchor="mm")
+        d.text((x + size // 2 + 1, y + 2), "Shravanam", font=caption, fill=(0, 0, 0), anchor="mm")
+        d.text((x + size // 2, y), "Shravanam", font=caption, fill=(255, 255, 255), anchor="mm")
     d.text((x + 260, y0 + size // 2), label, font=caption, fill=(140, 146, 160), anchor="lm")
 sheet.convert("RGB").save(f"{OUT}/final_sheet.png")
 print("ok")

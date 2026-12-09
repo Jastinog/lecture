@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Django settings for the lecture project: the admin, where the catalog is
+Django settings for the Shravanam project: the admin, where the catalog is
 managed, and the public read-only API the iOS app plays from.
 """
 from pathlib import Path
@@ -61,7 +61,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = "lecture.urls"
+ROOT_URLCONF = "shravanam.urls"
 
 TEMPLATES = [
     {
@@ -79,7 +79,7 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = "lecture.wsgi.application"
+WSGI_APPLICATION = "shravanam.wsgi.application"
 
 SECRET_KEY = env.str("SECRET_KEY")
 

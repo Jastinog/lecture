@@ -209,47 +209,6 @@ wheels = [
 ]
 
 [[package]]
-name = "lecture"
-version = "0.1.0"
-source = { editable = "." }
-dependencies = [
-    { name = "django" },
-    { name = "django-environ" },
-    { name = "django-storages", extra = ["s3"] },
-    { name = "djangorestframework" },
-    { name = "gevent" },
-    { name = "gunicorn" },
-    { name = "mutagen" },
-    { name = "pillow" },
-    { name = "psycopg2-binary" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "black" },
-    { name = "ruff" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "django", specifier = ">=5.2.17,<6.0" },
-    { name = "django-environ", specifier = ">=0.11.2" },
-    { name = "django-storages", extras = ["s3"], specifier = ">=1.14.6" },
-    { name = "djangorestframework", specifier = ">=3.17.2,<4.0.0" },
-    { name = "gevent", specifier = ">=25.8.2" },
-    { name = "gunicorn", specifier = ">=23.0.0" },
-    { name = "mutagen", specifier = ">=1.47.0,<2.0.0" },
-    { name = "pillow", specifier = ">=12.3.0,<13.0" },
-    { name = "psycopg2-binary", specifier = ">=2.9.10" },
-]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "black", specifier = ">=24.10.0,<25.0.0" },
-    { name = "ruff", specifier = ">=0.9.1,<0.10.0" },
-]
-
-[[package]]
 name = "mutagen"
 version = "1.47.0"
 source = { registry = "https://pypi.org/simple" }
@@ -396,6 +355,47 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/6d/44/f5da03a8ef95d369145c5bb53050e7877c9f3d312e128605fd9504829143/setuptools-84.0.0.tar.gz", hash = "sha256:f4695c21257f0d9b537ec2692c941d02ee143b7cc1276941349a546573b2ef73", size = 1168449, upload-time = "2026-08-08T18:27:58.365Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/95/9c/c510029fc6ef33a6275cd2c5d3cecd6613dfd6aa401d57c54f1c18852ccf/setuptools-84.0.0-py3-none-any.whl", hash = "sha256:51a52592b3b99e102b609654876bd65f19f999935166d1352678931132b0c670", size = 818216, upload-time = "2026-08-08T18:27:56.719Z" },
+]
+
+[[package]]
+name = "shravanam"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "django" },
+    { name = "django-environ" },
+    { name = "django-storages", extra = ["s3"] },
+    { name = "djangorestframework" },
+    { name = "gevent" },
+    { name = "gunicorn" },
+    { name = "mutagen" },
+    { name = "pillow" },
+    { name = "psycopg2-binary" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "black" },
+    { name = "ruff" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "django", specifier = ">=5.2.17,<6.0" },
+    { name = "django-environ", specifier = ">=0.11.2" },
+    { name = "django-storages", extras = ["s3"], specifier = ">=1.14.6" },
+    { name = "djangorestframework", specifier = ">=3.17.2,<4.0.0" },
+    { name = "gevent", specifier = ">=25.8.2" },
+    { name = "gunicorn", specifier = ">=23.0.0" },
+    { name = "mutagen", specifier = ">=1.47.0,<2.0.0" },
+    { name = "pillow", specifier = ">=12.3.0,<13.0" },
+    { name = "psycopg2-binary", specifier = ">=2.9.10" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "black", specifier = ">=24.10.0,<25.0.0" },
+    { name = "ruff", specifier = ">=0.9.1,<0.10.0" },
 ]
 
 [[package]]

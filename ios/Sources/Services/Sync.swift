@@ -36,7 +36,7 @@ final class SyncEngine {
         var outbox = SyncOutbox()
     }
 
-    private static let log = Logger(subsystem: "com.personal.lecture", category: "sync")
+    private static let log = Logger(subsystem: "com.personal.shravanam", category: "sync")
     private let file = "sync-state.json"
     private let version = 1
     /// How long a change waits for others to go with it.

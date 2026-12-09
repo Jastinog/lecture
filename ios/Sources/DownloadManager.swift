@@ -149,8 +149,8 @@ final class DownloadManager: NSObject, ObservableObject {
     /// be changed once it runs, so changing the setting moves the downloads under
     /// way to the other session. Background sessions survive backgrounding / app
     /// termination and are handed back via `handleEventsForBackgroundURLSession`.
-    private lazy var cellularSession = makeSession("com.personal.vuhe.downloads", cellular: true)
-    private lazy var wifiSession = makeSession("com.personal.vuhe.downloads.wifi", cellular: false)
+    private lazy var cellularSession = makeSession("com.personal.shravanam.downloads", cellular: true)
+    private lazy var wifiSession = makeSession("com.personal.shravanam.downloads.wifi", cellular: false)
     /// The session new downloads go to.
     private var session: URLSession { cellularAllowed ? cellularSession : wifiSession }
 

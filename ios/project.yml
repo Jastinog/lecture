@@ -1,4 +1,4 @@
-name: Lecture
+name: Shravanam
 options:
   bundleIdPrefix: com.personal
   deploymentTarget:
@@ -15,7 +15,7 @@ settings:
     CODE_SIGN_STYLE: Automatic
 
 targets:
-  Lecture:
+  Shravanam:
     type: application
     platform: iOS
     deploymentTarget: "26.0"
@@ -23,7 +23,7 @@ targets:
       - path: Sources
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.personal.lecture
+        PRODUCT_BUNDLE_IDENTIFIER: com.personal.shravanam
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -40,7 +40,7 @@ targets:
     info:
       path: Sources/Info.plist
       properties:
-        CFBundleDisplayName: Lectures
+        CFBundleDisplayName: Shravanam
         APIBaseURL: $(API_BASE_URL)
         # Plain http to a dev server on this Mac or the local network.
         NSAppTransportSecurity:

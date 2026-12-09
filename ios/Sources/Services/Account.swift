@@ -19,7 +19,7 @@ final class Account {
         var token: String?
     }
 
-    private static let log = Logger(subsystem: "com.personal.lecture", category: "account")
+    private static let log = Logger(subsystem: "com.personal.shravanam", category: "account")
     /// Waits between failed registrations, doubling up to this.
     private static let maxRetryDelay: Duration = .seconds(300)
 
@@ -134,7 +134,7 @@ final class Account {
 enum Keychain {
     struct Failure: Error { let status: OSStatus }
 
-    private static let service = "com.personal.lecture"
+    private static let service = "com.personal.shravanam"
 
     private static func query(_ account: String) -> [CFString: Any] {
         [kSecClass: kSecClassGenericPassword,
