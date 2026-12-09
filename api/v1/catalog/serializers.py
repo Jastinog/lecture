@@ -3,6 +3,15 @@ from rest_framework import serializers
 from apps.lecture.models import Lecture, Lecturer, Selection, Topic, TopicGroup
 
 
+def cover_or_photo(obj):
+    """A topic's or selection's cover, or its lecturer's photo when it has
+    none, so lists never show an empty frame."""
+    if obj.cover:
+        return obj.cover
+    lecturer = obj.lecturer if obj.lecturer_id else None
+    return lecturer.photo if lecturer else None
+
+
 def file_url(request, field):
     """Absolute URL of a stored file, or None when the field is empty."""
     if not field:
@@ -76,7 +85,7 @@ class TopicSerializer(serializers.ModelSerializer):
         ]
 
     def get_cover_url(self, obj):
-        return file_url(self.context.get("request"), obj.cover)
+        return file_url(self.context.get("request"), cover_or_photo(obj))
 
     def get_languages(self, obj):
         # Uses the prefetched languages instead of a query per topic.
@@ -139,4 +148,4 @@ class SelectionSerializer(serializers.ModelSerializer):
         return "selection"
 
     def get_cover_url(self, obj):
-        return file_url(self.context.get("request"), obj.cover)
+        return file_url(self.context.get("request"), cover_or_photo(obj))

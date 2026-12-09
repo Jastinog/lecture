@@ -370,7 +370,7 @@ class LecturerSelectionsView(APIView):
     def get(self, request, pk):
         lecturer = get_object_or_404(Lecturer, pk=pk)
         languages = requested_languages(request)
-        top = Selection.objects.filter(lecturer=lecturer, parent=None).order_by("order", "id")
+        top = Selection.objects.filter(lecturer=lecturer, parent=None).select_related("lecturer").order_by("order", "id")
         return Response(
             SelectionTree(lecturer.pk, languages).cards(top, languages, {"request": request})
         )
@@ -401,7 +401,7 @@ class SelectionDetailView(APIView):
         )
         # A folder's years are its nested selections'.
         shown = all_lectures.filter(lectures_in(languages))
-        children = Selection.objects.filter(parent=selection).order_by("order", "id")
+        children = Selection.objects.filter(parent=selection).select_related("lecturer").order_by("order", "id")
         data.update(page_details(selection.lecturer_id, all_lectures, shown, context))
         data.update(
             {
