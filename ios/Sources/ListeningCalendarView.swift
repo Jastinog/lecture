@@ -220,10 +220,9 @@ private struct CalendarMonthGrid: View {
                     .font(.helvetica(18, weight: isSelected || isToday ? .semibold : .regular).monospacedDigit())
                     .foregroundStyle(isSelected ? Palette.onSaffron
                                      : inMonth ? Palette.text : Palette.secondaryText.opacity(0.5))
-                Rectangle()
+                Circle()
                     .fill(isSelected ? Palette.onSaffron : Palette.accent)
                     .frame(width: 5, height: 5)
-                    .rotationEffect(.degrees(45))
                     .opacity(heard ? 1 : 0)
             }
             .padding(.top, 2)

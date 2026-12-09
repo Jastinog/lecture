@@ -35,7 +35,7 @@ struct GroupedList<Content: View>: View {
             .font(.groupedLabel)
             .toggleStyle(ClassicToggleStyle())
             .padding(.horizontal, GroupedMetrics.margin)
-            .padding(.top, 8)
+            .padding(.top, 14)
             .padding(.bottom, 10)
         }
         .background(PinstripeBackground())
@@ -58,7 +58,9 @@ struct GroupedSection<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let header {
+                // Titles and footnotes stand on the rows' text edge.
                 GroupHeader(header)
+                    .padding(.horizontal, GroupedMetrics.rowInset)
                     .padding(.top, 14)
                     .padding(.bottom, 10)
             }
@@ -67,6 +69,7 @@ struct GroupedSection<Content: View>: View {
                 GroupFooter(footer)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, GroupedMetrics.rowInset)
                     .padding(.top, 8)
             }
         }

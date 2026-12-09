@@ -120,7 +120,7 @@ struct LecturersView: View {
         .classicSwipeList()
         .listStyle(.plain)
         .plainBackground()
-        .navigationTitle("Lecturers")
+        .rootNavigationTitle("Lecturers")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { NowPlayingToolbarItem() }
         .classicRefreshable { await vm.refresh() }

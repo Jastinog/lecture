@@ -80,3 +80,31 @@ struct LotusDivider: View {
         .accessibilityHidden(true)
     }
 }
+
+/// A calendar page in the bar's hairline: the system's glyph fills its
+/// header band, which sits heavy beside the thin waveform and magnifier.
+struct CalendarGlyph: View {
+    var body: some View {
+        Canvas { context, size in
+            let k = min(size.width, size.height) / 20
+            let ink = GraphicsContext.Shading.color(Palette.accent)
+            let line = StrokeStyle(lineWidth: 1.3 * k, lineCap: .round, lineJoin: .round)
+            let page = CGRect(x: 2 * k, y: 3.5 * k, width: 16 * k, height: 14.5 * k)
+            context.stroke(Path(roundedRect: page, cornerRadius: 1.5 * k), with: ink, style: line)
+            var rules = Path()
+            rules.move(to: CGPoint(x: 2 * k, y: 7.5 * k)); rules.addLine(to: CGPoint(x: 18 * k, y: 7.5 * k))
+            rules.move(to: CGPoint(x: 6.5 * k, y: 1.8 * k)); rules.addLine(to: CGPoint(x: 6.5 * k, y: 5 * k))
+            rules.move(to: CGPoint(x: 13.5 * k, y: 1.8 * k)); rules.addLine(to: CGPoint(x: 13.5 * k, y: 5 * k))
+            context.stroke(rules, with: ink, style: line)
+            for row in 0..<2 {
+                for col in 0..<3 {
+                    let c = CGPoint(x: (6 + CGFloat(col) * 4) * k, y: (11 + CGFloat(row) * 3.6) * k)
+                    context.fill(Path(ellipseIn: CGRect(x: c.x - 0.9 * k, y: c.y - 0.9 * k,
+                                                        width: 1.8 * k, height: 1.8 * k)), with: ink)
+                }
+            }
+        }
+        .frame(width: 20, height: 20)
+        .accessibilityHidden(true)
+    }
+}

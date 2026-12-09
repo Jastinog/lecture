@@ -22,7 +22,11 @@ struct ShravanamApp: App {
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 // Light, dark or the phone's, set on the window so UIKit's
                 // bars follow along with the views.
-                .onAppear { ThemeStore.shared.apply() }
+                .onAppear {
+                    ThemeStore.shared.apply()
+                    // Starts following the player, for the record's crackle.
+                    _ = VinylAmbience.shared
+                }
         }
     }
 }

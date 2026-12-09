@@ -5,6 +5,7 @@ struct SettingsView: View {
     @ObservedObject private var recents = RecentsStore.shared
     @ObservedObject private var dl = DownloadManager.shared
     @ObservedObject private var theme = ThemeStore.shared
+    @ObservedObject private var vinyl = VinylAmbience.shared
     @State private var language = AppLanguage.chosen
 
     var body: some View {
@@ -16,11 +17,14 @@ struct SettingsView: View {
             dataSection
             aboutSection
         }
-        .navigationTitle("Settings")
+        .rootNavigationTitle("Settings")
         .toolbar {
             NowPlayingToolbarItem()
         }
         .libraryDestinations()
+        .navigationDestination(for: VinylSoundRoute.self) { _ in
+            VinylSoundView().classicBackButton()
+        }
     }
 
     private var languageSection: some View {
@@ -63,6 +67,10 @@ struct SettingsView: View {
                       pick: { player.setSkip(forward: $0) })
             Toggle("Rewind After Pause", isOn: Binding(
                 get: { player.smartRewind }, set: { player.setSmartRewind($0) }))
+            RowLink(value: VinylSoundRoute()) {
+                ValueRow(title: String(localized: "Vinyl Sound"),
+                         value: vinyl.isOn ? vinyl.sound.title : String(localized: "Off"))
+            }
         }
     }
 

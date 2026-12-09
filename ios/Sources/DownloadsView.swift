@@ -39,7 +39,7 @@ struct DownloadsView: View {
                 ClassicEmptyState.noResults
             }
         }
-        .navigationTitle("Downloads")
+        .rootNavigationTitle("Downloads")
         .toolbar {
             ClassicToolbarItem(.trailing) {
                 ConfirmingButton(confirm: String(localized: "Delete Finished Topics")) { dl.deleteFinished() } label: {

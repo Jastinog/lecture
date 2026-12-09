@@ -43,7 +43,7 @@ struct HistoryView: View {
                 ClassicEmptyState.noResults
             }
         }
-        .navigationTitle("History")
+        .rootNavigationTitle("History")
         .toolbar {
             ClassicToolbarItem(.trailing) {
                 ConfirmingButton(confirm: String(localized: "Clear History")) { RecentsStore.shared.clear() } label: {

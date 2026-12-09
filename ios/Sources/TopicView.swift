@@ -82,7 +82,8 @@ struct TopicView: View {
                     LanguageSwitcher(languages: switcherLanguages(page), lecturerID: lecturerID(page),
                                      selection: language)
                 }
-                lectures(topic, whole: page.detail, summary: page.summary, tagged: language == nil)
+                lectures(topic, whole: page.detail, summary: page.summary,
+                         tagged: language == nil && page.detail.languages.count > 1)
             case .details: details(page)
             }
         }
@@ -302,7 +303,7 @@ private struct TopicPageHead<Buttons: View>: View {
         VStack(spacing: 12) {
             HStack(alignment: .top, spacing: 12) {
                 CoverImage(url: cover, width: TopicPageMetrics.coverWidth, hiRes: true)
-                    .coverShadow()
+                    .goldFrame(gap: 3)
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(topic.title)
@@ -330,6 +331,7 @@ private struct TopicPageHead<Buttons: View>: View {
             }
 
             HStack(spacing: 8) { buttons }
+                .environment(\.buttonsFillWidth, true)
         }
         .padding(.vertical, 12)
     }
@@ -576,9 +578,7 @@ private struct LectureRow: View {
                     if let language {
                         LanguageTag(code: language)
                     }
-                    Text(formatTime(lecture.duration))
-                        .font(.rowDetail)
-                        .rowForeground(Palette.secondaryText)
+                    LectureDuration(seconds: lecture.duration)
                 }
                 .padding(.vertical, 5)
                 .frame(minHeight: 44)
@@ -590,6 +590,23 @@ private struct LectureRow: View {
                                      live: live, onDownload: onDownload, onStop: onStopDownload)
         }
         .nestedRowBackground()
+    }
+}
+
+/// A lecture's length, right-aligned in a column as wide as "00:00", so the
+/// lengths and the tags before them line up down the list.
+private struct LectureDuration: View {
+    let seconds: Double
+
+    var body: some View {
+        ZStack(alignment: .trailing) {
+            Text(verbatim: "00:00").hidden()
+            Text(formatTime(seconds))
+        }
+        .font(.rowDetail.monospacedDigit())
+        .rowForeground(Palette.secondaryText)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(formatTime(seconds))
     }
 }
 

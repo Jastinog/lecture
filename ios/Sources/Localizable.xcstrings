@@ -1445,6 +1445,22 @@
         }
       }
     },
+    "Bright": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Звонкий"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дзвінкий"
+          }
+        }
+      }
+    },
     "Calendar": {
       "localizations": {
         "ru": {
@@ -1893,6 +1909,22 @@
         }
       }
     },
+    "Dense, even crackle": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Плотный ровный треск"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Щільний рівний тріск"
+          }
+        }
+      }
+    },
     "Description": {
       "localizations": {
         "ru": {
@@ -2085,18 +2117,34 @@
         }
       }
     },
-    "Each topic remembers its speed. Fine-tune it with − and + in the player.": {
+    "Dusty": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Каждая тема помнит свою скорость. Подстройте её кнопками − и + в плеере."
+            "value": "Пыльный"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Кожна тема пам’ятає свою швидкість. Підлаштуйте її кнопками − і + у плеєрі."
+            "value": "Запилений"
+          }
+        }
+      }
+    },
+    "Each topic remembers its speed.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каждая тема помнит свою скорость."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кожна тема пам’ятає свою швидкість."
           }
         }
       }
@@ -2165,6 +2213,22 @@
         }
       }
     },
+    "Faint": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тихий"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тихий"
+          }
+        }
+      }
+    },
     "Faster": {
       "localizations": {
         "ru": {
@@ -2177,6 +2241,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Швидше"
+          }
+        }
+      }
+    },
+    "Fine, crisp ticks": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мелкие чёткие щелчки"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дрібні чіткі клацання"
           }
         }
       }
@@ -2776,6 +2856,22 @@
         }
       }
     },
+    "Needle Drop": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Опускание иглы"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Опускання голки"
+          }
+        }
+      }
+    },
     "New Topics": {
       "localizations": {
         "ru": {
@@ -3161,6 +3257,22 @@
         }
       }
     },
+    "Output": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Звук"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Звук"
+          }
+        }
+      }
+    },
     "Pause": {
       "localizations": {
         "ru": {
@@ -3337,6 +3449,22 @@
         }
       }
     },
+    "Plays quietly under the lecture while it plays, and pauses with it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тихо звучит под лекцией, пока она играет, и замолкает вместе с ней."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тихо звучить під лекцією, поки вона грає, і замовкає разом з нею."
+          }
+        }
+      }
+    },
     "Position in Lecture": {
       "localizations": {
         "ru": {
@@ -3413,6 +3541,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Нещодавні"
+          }
+        }
+      }
+    },
+    "Record": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пластинка"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Платівка"
           }
         }
       }
@@ -3769,6 +3913,22 @@
         }
       }
     },
+    "Soft crackle, a well-kept record": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мягкий треск ухоженной пластинки"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "М’який тріск доглянутої платівки"
+          }
+        }
+      }
+    },
     "Speed": {
       "localizations": {
         "ru": {
@@ -3865,6 +4025,22 @@
         }
       }
     },
+    "Tap a sound to hear it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите на звук, чтобы послушать."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Торкніться звуку, щоб послухати."
+          }
+        }
+      }
+    },
     "Tap “Bookmark” in the player to save a moment": {
       "localizations": {
         "ru": {
@@ -3877,6 +4053,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Натисніть «Закладка» в плеєрі, щоб позначити момент"
+          }
+        }
+      }
+    },
+    "The hiss of a much-played record": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шипение заигранной пластинки"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шипіння заграної платівки"
           }
         }
       }
@@ -3909,6 +4101,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Тут по днях з’являться лекції, які ви слухаєте"
+          }
+        }
+      }
+    },
+    "The needle is heard landing on the record when the lecture starts.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когда лекция начинается, слышно, как игла опускается на пластинку."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Коли лекція починається, чути, як голка опускається на платівку."
+          }
+        }
+      }
+    },
+    "The odd click, barely there": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Редкий, едва слышный щелчок"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Рідкісне, ледь чутне клацання"
           }
         }
       }
@@ -4331,6 +4555,54 @@
         }
       }
     },
+    "Vinyl": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Винил"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вініл"
+          }
+        }
+      }
+    },
+    "Vinyl Sound": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Звук винила"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Звук вінілу"
+          }
+        }
+      }
+    },
+    "Volume": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Громкость"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Гучність"
+          }
+        }
+      }
+    },
     "Waiting for Wi-Fi": {
       "localizations": {
         "ru": {
@@ -4376,6 +4648,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Хочу послухати"
+          }
+        }
+      }
+    },
+    "Warm": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тёплый"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Теплий"
+          }
+        }
+      }
+    },
+    "Worn": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заезженный"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заїжджений"
           }
         }
       }
@@ -4543,22 +4847,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "роки"
-          }
-        }
-      }
-    },
-    "Output": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Звук"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Звук"
           }
         }
       }

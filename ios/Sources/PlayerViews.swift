@@ -199,16 +199,21 @@ struct NowPlayingView: View {
 
     // MARK: Artwork
 
-    /// The cover, portrait, in its double gold frame. Takes whatever height is left.
+    /// The turntable, the record centred, as large as the room left allows. Turning the record
+    /// scrubs; a tap plays or pauses.
     private var artwork: some View {
         GeometryReader { geo in
-            let width = max(80, min((geo.size.height - 24) * CoverAspect.ratio, geo.size.width - 96))
-            CoverImage(url: player.topic?.coverURL, width: width, hiRes: true)
-                .goldFrame(gap: 6)
-                .shadow(color: .black.opacity(0.35), radius: 24, y: 14)
+            // The record stands in the middle of the screen, sized so the arm
+            // still fits on its right.
+            let diameter = min((geo.size.width - 24) / (2 * Turntable.halfReach),
+                               geo.size.height / Turntable.height) * 2
+            Turntable(glow: Palette.accent, diameter: diameter,
+                      isPlaying: player.isPlaying, clock: player.clock,
+                      seek: player.seek, togglePlay: player.togglePlayPause)
+                .offset(x: Turntable.centreShift * diameter / 2)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(minHeight: 140)
+        .frame(minHeight: 160)
         .padding(.top, 8)
     }
 
@@ -295,12 +300,22 @@ struct NowPlayingView: View {
         .accessibilityLabel(label)
     }
 
-    /// The speed (− value +), the sleep timer, a bookmark and the audio route,
-    /// over a gold hairline.
+    /// The speed, the sleep timer, a bookmark, the record's noise and the
+    /// audio route: five equal cells over a gold hairline.
     private var toolsRow: some View {
         HStack(spacing: 0) {
-            speedControl
-                .frame(width: 132)
+            NavigationLink(value: PlayerRoute.speed) {
+                ToolCell(caption: String(localized: "Speed")) {
+                    Text(AudioPlayer.rateLabel(player.rate))
+                        .font(.helvetica(15, weight: .semibold).monospacedDigit())
+                        .contentTransition(.numericText())
+                        .foregroundStyle(player.hasTopicRate ? Palette.accent : Palette.text)
+                }
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityLabel("Speed \(AudioPlayer.rateLabel(player.rate))")
+            .accessibilityHint(player.hasTopicRate ? "This topic’s own speed" : "")
+            .animation(.snappy, value: player.rate)
             NavigationLink(value: PlayerRoute.sleepTimer) {
                 ToolCell(caption: String(localized: "Timer")) {
                     SleepTimerLabel(clock: player.clock, mode: player.sleepMode)
@@ -310,52 +325,19 @@ struct NowPlayingView: View {
             Button(action: addBookmark) {
                 ToolCell(caption: bookmarkAdded ? String(localized: "Saved") : String(localized: "Bookmark")) {
                     Image(systemName: bookmarkAdded ? "bookmark.fill" : "bookmark")
-                        .font(.system(size: 18, weight: .light))
+                        .font(.system(size: 19, weight: .light))
                         .foregroundStyle(bookmarkAdded ? Palette.accent : Palette.text)
                 }
             }
             .buttonStyle(PressStyle())
             .disabled(player.topic == nil)
+            VinylToolCell()
             ToolCell(caption: String(localized: "Output")) {
                 RoutePicker().frame(width: 30, height: 26)
             }
         }
         .padding(.top, 10)
         .overlay(alignment: .top) { Palette.goldLine.frame(height: 1) }
-    }
-
-    /// Fine speed control: −/+ in 0.05 steps around the current speed; the value
-    /// itself opens the speed screen (presets, reset to default). Gold when the
-    /// topic keeps a speed of its own.
-    private var speedControl: some View {
-        HStack(spacing: 0) {
-            Button { player.stepRate(-1) } label: {
-                Image(systemName: "minus").frame(width: 30, height: 52).contentShape(Rectangle())
-            }
-            .disabled(player.rate <= RateTopic.range.lowerBound)
-            .accessibilityLabel("Slower")
-
-            NavigationLink(value: PlayerRoute.speed) {
-                ToolCell(caption: String(localized: "Speed")) {
-                    Text(AudioPlayer.rateLabel(player.rate))
-                        .font(.helvetica(16, weight: .semibold).monospacedDigit())
-                        .contentTransition(.numericText())
-                        .foregroundStyle(player.hasTopicRate ? Palette.accent : Palette.text)
-                }
-            }
-            .accessibilityLabel("Speed \(AudioPlayer.rateLabel(player.rate))")
-            .accessibilityHint(player.hasTopicRate ? "This topic’s own speed" : "")
-
-            Button { player.stepRate(1) } label: {
-                Image(systemName: "plus").frame(width: 30, height: 52).contentShape(Rectangle())
-            }
-            .disabled(player.rate >= RateTopic.range.upperBound)
-            .accessibilityLabel("Faster")
-        }
-        .buttonStyle(PressStyle())
-        .font(.system(size: 13, weight: .semibold))
-        .foregroundStyle(Palette.secondaryText)
-        .animation(.snappy, value: player.rate)
     }
 
     private func addBookmark() {
@@ -369,6 +351,24 @@ struct NowPlayingView: View {
             try? await Task.sleep(for: .seconds(1.5))
             bookmarkAdded = false
         }
+    }
+}
+
+/// The record's surface noise on or off, gold while it's on.
+private struct VinylToolCell: View {
+    @ObservedObject private var vinyl = VinylAmbience.shared
+
+    var body: some View {
+        Button { vinyl.isOn.toggle() } label: {
+            ToolCell(caption: String(localized: "Vinyl")) {
+                Image(systemName: "record.circle")
+                    .font(.system(size: 19, weight: .light))
+                    .foregroundStyle(vinyl.isOn ? Palette.accent : Palette.text)
+            }
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel("Vinyl Sound")
+        .accessibilityValue(vinyl.isOn ? "On" : "Off")
     }
 }
 
@@ -415,7 +415,7 @@ private struct PressStyle: ButtonStyle {
     }
 }
 
-/// The scrubber: the thin gold line with its diamond, elapsed time under its
+/// The scrubber: the thin gold line with its knob, elapsed time under its
 /// left end and the time left (or the lecture's length) under its right.
 /// Observes only the `PlaybackClock`, so the twice-a-second position tick
 /// redraws just this, not the player. Holds its own scrubbing state so
@@ -486,11 +486,19 @@ private struct SleepTimerLabel: View {
     let mode: SleepMode
 
     var body: some View {
-        Text(label)
-            .monospacedDigit()
-            .font(.helvetica(15, weight: .medium).monospacedDigit())
-            .foregroundStyle(mode == .off ? Palette.text : Palette.accent)
-            .accessibilityLabel(mode == .off ? "Sleep Timer" : "Sleep Timer: \(label)")
+        Group {
+            if mode == .off {
+                // Off: the glyph, like its neighbours; set: what's left, in gold.
+                Image(systemName: "moon.zzz")
+                    .font(.system(size: 19, weight: .light))
+                    .foregroundStyle(Palette.text)
+            } else {
+                Text(label)
+                    .font(.helvetica(15, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(Palette.accent)
+            }
+        }
+        .accessibilityLabel(mode == .off ? "Sleep Timer" : "Sleep Timer: \(label)")
     }
 
     private var label: String {
@@ -627,6 +635,40 @@ struct LecturesListView: View {
     }
 }
 
+/// The speed in 0.05 steps: − and + either side of the value, centred.
+private struct SpeedStepper: View {
+    @EnvironmentObject private var player: AudioPlayer
+
+    var body: some View {
+        HStack(spacing: 0) {
+            step("minus", by: -1, label: "Slower")
+                .disabled(player.rate <= RateTopic.range.lowerBound)
+            Text(AudioPlayer.rateLabel(player.rate))
+                .font(.helvetica(20, weight: .semibold).monospacedDigit())
+                .contentTransition(.numericText())
+                .foregroundStyle(player.hasTopicRate ? Palette.accent : Palette.text)
+                .frame(maxWidth: .infinity)
+            step("plus", by: 1, label: "Faster")
+                .disabled(player.rate >= RateTopic.range.upperBound)
+        }
+        .animation(.snappy, value: player.rate)
+        .frame(minHeight: 56)
+    }
+
+    private func step(_ glyph: String, by direction: Int, label: LocalizedStringKey) -> some View {
+        Button { player.stepRate(direction) } label: {
+            Image(systemName: glyph)
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(Palette.accent)
+                .frame(width: 44, height: 44)
+                .overlay { RoundedRectangle(cornerRadius: 2).strokeBorder(Palette.goldLine, lineWidth: 1) }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel(label)
+    }
+}
+
 /// Speed screen, pushed from Now Playing: presets for this topic plus a way back to
 /// the default. Picking applies and returns to the player.
 struct SpeedView: View {
@@ -635,7 +677,10 @@ struct SpeedView: View {
 
     var body: some View {
         GroupedList {
-            GroupedSection(footer: String(localized: "Each topic remembers its speed. Fine-tune it with − and + in the player.")) {
+            GroupedSection(footer: String(localized: "Each topic remembers its speed.")) {
+                SpeedStepper()
+            }
+            GroupedSection {
                 ForEach(AudioPlayer.ratePresets, id: \.self) { r in
                     CheckmarkRow(title: AudioPlayer.rateLabel(r), isSelected: r == player.rate) {
                         player.setRate(r)

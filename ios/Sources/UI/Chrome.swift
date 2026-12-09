@@ -155,6 +155,24 @@ struct ClassicTitle: View {
 }
 
 extension View {
+    /// A tab's own title, as Home sets its name: on the left, at the top of
+    /// the type scale. Screens pushed onto a tab keep theirs centred, between
+    /// "Back" and the bar's buttons.
+    func rootNavigationTitle(_ title: LocalizedStringKey) -> some View {
+        navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Text(title)
+                        .font(.serif(fixed: 20))
+                        .foregroundStyle(Palette.text)
+                        .lineLimit(1)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
+            }
+    }
+
     /// `navigationTitle` for titles that may run long (books, people, genres):
     /// the bar shows a `ClassicTitle`, which shrinks to fit.
     func classicNavigationTitle(_ title: String) -> some View {
@@ -280,13 +298,16 @@ private struct ClassicButtonBody<Label: View>: View {
     let pressed: Bool
     @ViewBuilder var label: Label
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.buttonsFillWidth) private var fills
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 2)
         label
+            .frame(maxWidth: fills ? .infinity : nil)
             .foregroundStyle(kind == .blue ? Palette.onSaffron : Palette.text)
             .font(.helvetica(15, weight: .semibold))
-            .padding(.horizontal, 16)
+            .minimumScaleFactor(fills ? 0.85 : 1)
+            .padding(.horizontal, fills ? 8 : 16)
             .frame(minHeight: 44)
             .background {
                 switch kind {
@@ -297,6 +318,11 @@ private struct ClassicButtonBody<Label: View>: View {
             .opacity(isEnabled ? (pressed ? 0.7 : 1) : 0.5)
             .contentShape(shape)
     }
+}
+
+extension EnvironmentValues {
+    /// Big buttons set side by side share the row equally (a page head's).
+    @Entry var buttonsFillWidth = false
 }
 
 extension ButtonStyle where Self == ClassicButtonStyle {
@@ -367,7 +393,7 @@ struct GroupHeader: View {
     }
 }
 
-/// A grouped-table footnote, centred and embossed like iOS 6.
+/// A grouped-table footnote, on the same left edge as the section titles.
 struct GroupFooter: View {
     let text: String
     init(_ text: String) { self.text = text }
@@ -376,8 +402,8 @@ struct GroupFooter: View {
         Text(text)
             .font(.app(.footnote))
             .foregroundStyle(Palette.secondaryText)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -750,7 +776,7 @@ struct ClassicProgressBar: View {
     }
 }
 
-/// A slider: a thin track, the gold run behind a small gold diamond. The
+/// A slider: a thin track, the gold run behind a small gold knob. The
 /// Now Playing scrubber draws the same, a touch heavier.
 struct ChromeSlider: View {
     enum Style { case standard, nowPlaying }
@@ -767,7 +793,7 @@ struct ChromeSlider: View {
 
     var body: some View {
         GeometryReader { geo in
-            let knob: CGFloat = style == .nowPlaying ? 11 : 12
+            let knob: CGFloat = style == .nowPlaying ? 12 : 14
             let span = range.upperBound - range.lowerBound
             let fraction = span > 0 ? min(max((value - range.lowerBound) / span, 0), 1) : 0
             let usable = geo.size.width - knob
@@ -775,9 +801,8 @@ struct ChromeSlider: View {
             ZStack(alignment: .leading) {
                 Palette.separator.frame(height: 2)
                 Palette.accent.frame(width: x, height: 2)
-                Rectangle().fill(Palette.accent)
+                Circle().fill(Palette.accent)
                     .frame(width: knob, height: knob)
-                    .rotationEffect(.degrees(45))
                     .scaleEffect(dragging ? 1.35 : 1)
                     .offset(x: x - knob / 2)
             }
@@ -863,7 +888,7 @@ struct NowPlayingBarButton: View {
         if player.topic != nil {
             NavigationLink(value: NowPlayingRoute()) {
                 Image(systemName: "waveform")
-                    .font(.system(size: 18, weight: .regular))
+                    .font(.system(size: 18, weight: .light))
                     .foregroundStyle(Palette.accent)
                     .symbolEffect(.variableColor.iterative, isActive: player.isPlaying)
                     .frame(width: 44, height: 44)
@@ -1238,7 +1263,7 @@ private struct RowForeground: ViewModifier {
 extension Image {
     /// A glyph standing as a bar button: gold, 44pt square.
     func barGlyph() -> some View {
-        font(.system(size: 18, weight: .regular))
+        font(.system(size: 18, weight: .light))
             .foregroundStyle(Palette.accent)
             .frame(width: 40, height: 44)
             .contentShape(Rectangle())

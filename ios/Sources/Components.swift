@@ -332,6 +332,8 @@ enum RowMetrics {
     /// A track list's number column at the default text size; it grows with
     /// Dynamic Type (`LectureNumber`, `ZebraRowBackground`).
     static let trackNumberWidth: CGFloat = 34
+    /// A lecture row's cover (Home, history, search, the calendar).
+    static let lectureCoverWidth: CGFloat = 40
     /// A person's photo in the author and performer lists.
     static let avatarSize: CGFloat = 50
     /// How far a reply steps in under the review it answers.
@@ -504,9 +506,18 @@ struct LectureLine: View {
     var detail: String? = nil
     var loading = false
     var isCurrent = false
+    /// Show the topic's cover at the row's head (`hasCover`), the same small
+    /// framed thumbnail in every list of lectures.
+    var coverURL: URL? = nil
+    var hasCover = false
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 12) {
+            if hasCover {
+                CoverImage(url: coverURL, width: RowMetrics.lectureCoverWidth)
+                    .coverShadow()
+                    .accessibilityHidden(true)
+            }
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 5) {
                     if isCurrent { SpeakerGlyph(height: 11) }
@@ -531,12 +542,12 @@ struct LectureLine: View {
                 ClassicSpinner()
             } else if let detail {
                 Text(detail)
-                    .font(.rowDetail)
+                    .font(.rowDetail.monospacedDigit())
                     .rowForeground(Palette.secondaryText)
             }
         }
         .frame(minHeight: 44)
-        .padding(.vertical, 4)
+        .padding(.vertical, hasCover ? 8 : 4)
         .accessibilityElement(children: .combine)
         .accessibilityValue(isCurrent ? "Now playing" : "")
     }
@@ -547,13 +558,14 @@ extension LectureLine {
     init(_ hit: LectureHit, loading: Bool, isCurrent: Bool) {
         self.init(title: hit.lecture.displayTitle(at: hit.index), topic: hit.topic.title,
                   lecturer: hit.topic.lecturer.name, detail: formatTime(hit.lecture.duration),
-                  loading: loading, isCurrent: isCurrent)
+                  loading: loading, isCurrent: isCurrent, coverURL: hit.topic.coverURL, hasCover: true)
     }
 
     /// A lecture heard (history, the calendar), with `detail` saying when.
     init(_ entry: ListeningEntry, detail: String, loading: Bool, isCurrent: Bool) {
         self.init(title: entry.lectureTitle, topic: entry.topic.title, lecturer: entry.topic.lecturer.name,
-                  detail: detail, loading: loading, isCurrent: isCurrent)
+                  detail: detail, loading: loading, isCurrent: isCurrent,
+                  coverURL: entry.topic.coverURL, hasCover: true)
     }
 }
 
@@ -802,26 +814,37 @@ struct PickerRow<Value: Equatable>: View {
 /// choice; the whole row is the tap target.
 struct CheckmarkRow: View {
     let title: String
+    /// A line under the title, saying what the choice is.
+    var detail: String? = nil
     let isSelected: Bool
     let action: () -> Void
 
     var body: some View {
         RowButton(action: action) {
-            Content(title: title, isSelected: isSelected)
+            Content(title: title, detail: detail, isSelected: isSelected)
         }
     }
 
     /// Reads the row's highlight, which only exists inside the row's style.
     private struct Content: View {
         let title: String
+        let detail: String?
         let isSelected: Bool
         @Environment(\.rowHighlighted) private var highlighted
 
         var body: some View {
             HStack {
-                Text(title)
-                    .font(.groupedLabel)
-                    .rowForeground(isSelected ? Palette.accent : Palette.text)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.groupedLabel)
+                        .rowForeground(isSelected ? Palette.accent : Palette.text)
+                    if let detail {
+                        Text(detail)
+                            .font(.rowDetail)
+                            .rowForeground(Palette.secondaryText)
+                    }
+                }
+                .padding(.vertical, detail == nil ? 0 : 6)
                 Spacer()
                 if isSelected {
                     Image(systemName: "checkmark")
