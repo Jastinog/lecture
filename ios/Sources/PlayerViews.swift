@@ -217,26 +217,37 @@ struct NowPlayingView: View {
         .padding(.top, 8)
     }
 
-    /// The lecture's title in the serif, and the topic's lecturer under it.
+    /// The lecture's title in the serif, the lecturer under it, and the
+    /// year and place on a line of their own, so neither is cut off.
     private var titleBlock: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 4) {
             Text(player.currentLecture?.displayTitle(at: player.currentIndex) ?? "")
                 .font(.serif(22, relativeTo: .title2))
                 .foregroundStyle(Palette.text)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
-            Text(lectureFacts)
-                .font(.app(.subheadline))
-                .foregroundStyle(Palette.secondaryText)
-                .lineLimit(1)
+                .padding(.bottom, 2)
+            if let lecturer = player.topic?.lecturer, !lecturer.isEmpty {
+                Text(lecturer)
+                    .font(.app(.subheadline))
+                    .foregroundStyle(Palette.detailText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+            if !lectureFacts.isEmpty {
+                Text(lectureFacts)
+                    .font(.rowCaption)
+                    .foregroundStyle(Palette.secondaryText)
+                    .lineLimit(1)
+            }
         }
         .frame(maxWidth: .infinity)
     }
 
-    /// "Lecturer · 1973 · London".
+    /// "1973 · London".
     private var lectureFacts: String {
-        let parts = [player.topic?.lecturer, player.currentLecture?.year.map(String.init), player.currentLecture?.event]
+        let parts = [player.currentLecture?.year.map(String.init), player.currentLecture?.event]
         return parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
@@ -254,10 +265,6 @@ struct NowPlayingView: View {
                     .foregroundStyle(Palette.onSaffron)
                     .frame(width: 74, height: 74)
                     .background(RoundedRectangle(cornerRadius: 2).fill(Palette.saffron))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 2).strokeBorder(Palette.accent.opacity(0.7), lineWidth: 1)
-                            .padding(-5)
-                    }
                     .contentShape(Rectangle())
             }
             .buttonStyle(PressStyle())

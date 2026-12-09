@@ -25,7 +25,7 @@ struct SettingsView: View {
     }
 
     private var languageSection: some View {
-        GroupedSection {
+        GroupedSection(String(localized: "General")) {
             PickerRow(title: String(localized: "Language"), options: AppLanguage.allCases, label: \.name,
                       selection: language, pick: pick)
         }
@@ -62,12 +62,13 @@ struct SettingsView: View {
             PickerRow(title: String(localized: "Skip Forward"), options: AudioPlayer.skipSteps,
                       label: { String(localized: "\(Int($0)) s") }, selection: player.skipForward,
                       pick: { player.setSkip(forward: $0) })
-            Toggle("Rewind After Pause", isOn: Binding(
-                get: { player.smartRewind }, set: { player.setSmartRewind($0) }))
             RowLink(value: VinylSoundRoute()) {
                 ValueRow(title: String(localized: "Vinyl Sound"),
                          value: vinyl.isOn ? vinyl.sound.title : String(localized: "Off"))
             }
+            // Last, right over the footnote that explains it.
+            Toggle("Rewind After Pause", isOn: Binding(
+                get: { player.smartRewind }, set: { player.setSmartRewind($0) }))
         }
     }
 

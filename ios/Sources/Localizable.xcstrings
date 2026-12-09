@@ -4749,6 +4749,22 @@
         }
       }
     },
+    "General": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Основные"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загальні"
+          }
+        }
+      }
+    },
     "group": {
       "comment": "Topic information label",
       "localizations": {

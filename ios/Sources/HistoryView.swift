@@ -46,11 +46,18 @@ struct HistoryView: View {
         .rootNavigationTitle("History")
         .toolbar {
             ClassicToolbarItem(.trailing) {
+                // Quiet, as a destructive action in the bar should be; it asks first.
                 ConfirmingButton(confirm: String(localized: "Clear History")) { RecentsStore.shared.clear() } label: {
-                    Text("Clear")
+                    Image(systemName: "trash")
+                        .font(.system(size: 17, weight: .light))
+                        .foregroundStyle(Palette.secondaryText)
+                        .frame(width: 40, height: 44)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.classicBar)
+                .buttonStyle(.plain)
                 .disabled(lectures.isEmpty)
+                .opacity(lectures.isEmpty ? 0.4 : 1)
+                .accessibilityLabel(String(localized: "Clear History"))
             }
         }
         .onDisappear { starter.cancel() }

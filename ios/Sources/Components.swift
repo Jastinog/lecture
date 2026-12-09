@@ -926,7 +926,9 @@ struct TopicCard: View {
                     Text(topic.title)
                         .font(.serif(18, relativeTo: .headline))
                         .foregroundStyle(Palette.text)
-                        .lineLimit(2)
+                        // Two lines held even for a short title, so the counts
+                        // under a shelf of cards run in one line.
+                        .lineLimit(2, reservesSpace: true)
                         .multilineTextAlignment(.leading)
                     Text(topic.lecturesCount > 0 ? String(localized: "\(topic.lecturesCount) lectures") : topic.lecturer.name)
                         .font(.rowCaption)

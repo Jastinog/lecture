@@ -194,6 +194,9 @@ struct LecturerView: View {
     @State private var failed = false
     @ObservedObject private var choices = LanguageChoiceStore.shared
     private let fallbackName: String
+    /// Whether the bar shows the name: once the header's name is scrolled under it.
+    @State private var titleShown = false
+    private static let titleShownAfter: CGFloat = 70
 
     init(lecturer: Lecturer) {
         id = lecturer.id
@@ -298,8 +301,22 @@ struct LecturerView: View {
         .listStyle(.plain)
         .plainBackground(emptyRowHeight: RowMetrics.bookRowHeight)
         .topicRowsOmit(.lecturer)
-        .classicNavigationTitle(lecturer?.name ?? fallbackName)
+        // The name shows in the bar once the header's own has scrolled away.
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > Self.titleShownAfter
+        } action: { _, shown in
+            withAnimation(.easeOut(duration: 0.2)) { titleShown = shown }
+        }
+        .navigationTitle(lecturer?.name ?? fallbackName)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                ClassicTitle(lecturer?.name ?? fallbackName).opacity(titleShown ? 1 : 0)
+            }
+            if let lecturer {
+                ClassicToolbarItem(.trailing) { PinBarButton(lecturer: lecturer) }
+            }
+        }
         .task { await loadLecturer() }
         .task(id: language) { await loadTopics(language) }
         .task(id: language) { await loadSelections(language) }
@@ -338,63 +355,54 @@ struct LecturerView: View {
     }
 }
 
-/// The page's head as an iOS 6 Contacts card on the pinstripe: the framed
-/// photo with the name beside it, the counts in a grouped panel, and the pin
-/// as a full-width white button.
+/// The page's head: the framed photo with the name beside it, the level,
+/// and the counts in one line under them.
 private struct LecturerHeader: View {
     let lecturer: Lecturer?
     let fallbackName: String
 
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            PersonPhoto(url: lecturer?.photoURL, size: TopicPageMetrics.coverWidth)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(lecturer?.name ?? fallbackName)
+                    .font(.serif(22, relativeTo: .title2))
+                    .foregroundStyle(Palette.text)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let level = lecturer?.level {
+                    Text(level.title).font(.rowSubtitle).foregroundStyle(Palette.accent)
+                }
+                if let lecturer {
+                    Text(verbatim: [String(localized: "\(lecturer.topicsCount) topics"),
+                                    String(localized: "\(lecturer.lecturesCount) lectures")].joined(separator: " · "))
+                        .font(.rowCaption.monospacedDigit())
+                        .foregroundStyle(Palette.secondaryText)
+                        .padding(.top, 6)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, GroupedMetrics.margin)
+        .padding(.vertical, 16)
+        .background(PinstripeBackground())
+    }
+}
+
+/// Pins the lecturer to the top of Lecturers, or unpins them: a pin in the bar,
+/// filled while pinned.
+private struct PinBarButton: View {
+    let lecturer: Lecturer
     @ObservedObject private var pins = PinStore.shared
 
     var body: some View {
-        VStack(spacing: 14) {
-            HStack(alignment: .top, spacing: 12) {
-                PersonPhoto(url: lecturer?.photoURL, size: TopicPageMetrics.coverWidth)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(lecturer?.name ?? fallbackName)
-                        .font(.serif(22, relativeTo: .title2))
-                        .embossed(Palette.embossedStrong)
-                        .lineLimit(3)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let level = lecturer?.level {
-                        Text(level.title).font(.rowSubtitle).embossed()
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            if let lecturer {
-                HStack(spacing: 0) {
-                    stat(String(localized: "\(lecturer.topicsCount)\ntopics"))
-                    Rectangle().fill(Palette.groupedBorder).frame(width: 1)
-                    stat(String(localized: "\(lecturer.lecturesCount)\nlectures"))
-                }
-                .frame(height: 54)
-                .groupedPanel()
-
-                Button { pins.toggle(lecturer) } label: {
-                    Text(pins.isPinned(lecturer.id) ? "Unpin" : "Pin to Lecturers")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.classicWhite)
-            }
+        let pinned = pins.isPinned(lecturer.id)
+        Button { pins.toggle(lecturer) } label: {
+            Image(systemName: pinned ? "pin.fill" : "pin")
+                .barGlyph()
+                .contentTransition(.symbolEffect(.replace))
         }
-        .padding(.horizontal, GroupedMetrics.margin)
-        .padding(.vertical, 14)
-        .background(PinstripeBackground())
-    }
-
-    /// One even column: the count in bold over its name in grey.
-    /// "12\ntopics": the number over its noun, which agrees with it — one
-    /// string, so the translation can decline the noun.
-    private func stat(_ text: String) -> some View {
-        let lines = text.split(separator: "\n", maxSplits: 1).map(String.init)
-        return VStack(spacing: 2) {
-            Text(lines.first ?? "").font(.groupedLabel).foregroundStyle(Palette.text)
-            Text(lines.dropFirst().first ?? "").font(.rowCaption).foregroundStyle(Palette.secondaryText)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
+        .buttonStyle(.plain)
+        .accessibilityLabel(pinned ? String(localized: "Unpin") : String(localized: "Pin to Lecturers"))
     }
 }

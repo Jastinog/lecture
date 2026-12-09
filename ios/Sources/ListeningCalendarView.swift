@@ -39,6 +39,16 @@ struct ListeningCalendarView: View {
         let days = listenedDays
         return ScrollViewReader { proxy in
             List {
+                // The month at a glance, over its days.
+                if !days.isEmpty {
+                    Text(monthSummary(days))
+                        .font(.rowDetail.monospacedDigit())
+                        .foregroundStyle(Palette.detailText)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 14)
+                        .listRowSeparator(.hidden)
+                        .plainRow()
+                }
                 ForEach(days, id: \.self) { day in
                     Section {
                         ForEach(log.entries(on: day).indexed, id: \.element.id) { i, entry in
@@ -53,15 +63,6 @@ struct ListeningCalendarView: View {
                         PlainSectionHeader(title: dayTitle(day))
                     }
                     .id(day)
-                }
-                if !days.isEmpty {
-                    Text(monthSummary(days))
-                        .font(.rowCaption)
-                        .foregroundStyle(Palette.secondaryText)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .listRowSeparator(.hidden)
-                        .plainRow()
                 }
             }
             .listStyle(.plain)
@@ -212,21 +213,19 @@ private struct CalendarMonthGrid: View {
         let isToday = calendar.isDateInToday(day)
         let isSelected = calendar.isDate(day, inSameDayAs: selected)
         let heard = listened(day)
+        let future = day > Date()
 
         return Button { pick(day) } label: {
-            VStack(spacing: 3) {
-                Text("\(calendar.component(.day, from: day))")
-                    .font(.helvetica(18, weight: isSelected || isToday ? .semibold : .regular).monospacedDigit())
-                    .foregroundStyle(isSelected ? Palette.onSaffron
-                                     : inMonth ? Palette.text : Palette.secondaryText.opacity(0.5))
-                Circle()
-                    .fill(isSelected ? Palette.onSaffron : Palette.accent)
-                    .frame(width: 5, height: 5)
-                    .opacity(heard ? 1 : 0)
-            }
-            .padding(.top, 2)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background { background(isToday: isToday, isSelected: isSelected).padding(2) }
+            Text("\(calendar.component(.day, from: day))")
+                .font(.helvetica(18, weight: isSelected || isToday || heard ? .semibold : .regular).monospacedDigit())
+                .foregroundStyle(isSelected ? Palette.onSaffron
+                                 : heard && inMonth ? Palette.accent
+                                 : future || !inMonth ? Palette.secondaryText.opacity(0.35)
+                                 : Palette.text)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background {
+                    background(isToday: isToday, isSelected: isSelected, heard: heard && inMonth).padding(2)
+                }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -237,11 +236,15 @@ private struct CalendarMonthGrid: View {
     }
 
     @ViewBuilder
-    private func background(isToday: Bool, isSelected: Bool) -> some View {
+    private func background(isToday: Bool, isSelected: Bool, heard: Bool) -> some View {
         if isSelected {
             RoundedRectangle(cornerRadius: 2).fill(Palette.accent)
-        } else if isToday {
-            RoundedRectangle(cornerRadius: 2).strokeBorder(Palette.accent, lineWidth: 1)
+        } else {
+            // A day listened on is a faint gold tile; today is ruled in gold.
+            ZStack {
+                if heard { RoundedRectangle(cornerRadius: 2).fill(Palette.accent.opacity(0.14)) }
+                if isToday { RoundedRectangle(cornerRadius: 2).strokeBorder(Palette.accent, lineWidth: 1) }
+            }
         }
     }
 }
