@@ -221,7 +221,7 @@ private struct CalendarMonthGrid: View {
                 // The ground's own colour on the gold tile: cream in light, storm in dark.
                 .foregroundStyle(isSelected ? Palette.cell
                                  : heard && inMonth ? Palette.accent
-                                 : future || !inMonth ? Palette.secondaryText.opacity(0.35)
+                                 : future || !inMonth ? Palette.secondaryText.opacity(0.5)
                                  : Palette.text)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background {

@@ -4749,6 +4749,57 @@
         }
       }
     },
+    "Bhajans": {
+      "comment": "Topic group",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бхаджаны"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бгаджани"
+          }
+        }
+      }
+    },
+    "Books": {
+      "comment": "Topic group",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книги"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Книги"
+          }
+        }
+      }
+    },
+    "Conversations": {
+      "comment": "Topic group",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Беседы"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бесіди"
+          }
+        }
+      }
+    },
     "General": {
       "localizations": {
         "ru": {
@@ -4778,6 +4829,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "розділ"
+          }
+        }
+      }
+    },
+    "Interviews": {
+      "comment": "Topic group",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Интервью"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Інтерв’ю"
+          }
+        }
+      }
+    },
+    "Japa": {
+      "comment": "Topic group",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Джапа"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Джапа"
+          }
+        }
+      }
+    },
+    "Kirtans": {
+      "comment": "Topic group",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Киртаны"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кіртани"
           }
         }
       }
@@ -4866,6 +4968,23 @@
         }
       }
     },
+    "Parikramas": {
+      "comment": "Topic group: pilgrimages",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Парикрамы"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Парікрами"
+          }
+        }
+      }
+    },
     "under a minute": {
       "localizations": {
         "ru": {
@@ -4878,6 +4997,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "менше хвилини"
+          }
+        }
+      }
+    },
+    "Walks": {
+      "comment": "Topic group: morning walks",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прогулки"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прогулянки"
           }
         }
       }

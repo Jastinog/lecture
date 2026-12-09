@@ -45,8 +45,38 @@ struct LecturerRef: Hashable, Codable {
 /// What kind of recordings a topic holds (the backend's `TopicGroup`).
 struct TopicGroup: Identifiable, Hashable, Codable {
     let code: String
+    /// The name in the app's language for the groups the app knows; else the
+    /// catalog's own (which keeps one name, in Russian).
     let name: String
     var id: String { code }
+
+    init(code: String, name: String) {
+        self.code = code
+        self.name = Self.localizedName(code) ?? name
+    }
+
+    /// Saved topics carry the name as it was fetched; it is put in the app's
+    /// language again as they load.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(code: try container.decode(String.self, forKey: .code),
+                  name: try container.decode(String.self, forKey: .name))
+    }
+
+    private static func localizedName(_ code: String) -> String? {
+        switch code {
+        case "lectures":      return String(localized: "Lectures", comment: "Topic group")
+        case "kirtans":       return String(localized: "Kirtans", comment: "Topic group")
+        case "bhajans":       return String(localized: "Bhajans", comment: "Topic group")
+        case "japa":          return String(localized: "Japa", comment: "Topic group")
+        case "walks":         return String(localized: "Walks", comment: "Topic group: morning walks")
+        case "conversations": return String(localized: "Conversations", comment: "Topic group")
+        case "interviews":    return String(localized: "Interviews", comment: "Topic group")
+        case "books":         return String(localized: "Books", comment: "Topic group")
+        case "parikrams":     return String(localized: "Parikramas", comment: "Topic group: pilgrimages")
+        default:              return nil
+        }
+    }
 }
 
 struct Language: Identifiable, Hashable, Codable {
