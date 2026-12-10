@@ -257,8 +257,9 @@ struct PressStyle: ButtonStyle {
 
 // MARK: - Section headers and footers
 
-/// A section's heading in a plain list: bold, on the stage, staying put while
-/// its rows scroll under it.
+/// A section's heading in a plain list: bold, on the stage. It's the
+/// section's first row, not its header, so it scrolls away with the rows
+/// instead of pinning under the bar.
 struct PlainSectionHeader: View {
     let title: String
 
@@ -273,6 +274,8 @@ struct PlainSectionHeader: View {
             .padding(.bottom, 8)
             .background(Palette.background)
             .listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
+            .listRowBackground(Palette.background)
             .textCase(nil)
     }
 }

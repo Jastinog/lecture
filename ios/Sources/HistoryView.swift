@@ -18,6 +18,7 @@ struct HistoryView: View {
             }
             ForEach(days, id: \.title) { day in
                 Section {
+                    PlainSectionHeader(title: day.title)
                     ForEach(day.entries.indexed, id: \.element.id) { i, entry in
                         RowButton(action: { play(entry) }) {
                             LectureLine(entry, detail: when(entry, on: day.title), loading: starter.loading == entry.id,
@@ -27,8 +28,6 @@ struct HistoryView: View {
                         .zebraRow(i)
                     }
                     .plainRow()
-                } header: {
-                    PlainSectionHeader(title: day.title)
                 }
             }
         }

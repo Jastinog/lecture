@@ -80,29 +80,28 @@ struct SearchView: View {
 
             if !result.lecturers.isEmpty {
                 Section {
+                    PlainSectionHeader(title: String(localized: "Lecturers"))
                     ForEach(result.lecturers.indexed, id: \.element.id) { i, lecturer in
                         RowLink(value: lecturer) { LecturerRow(lecturer: lecturer) }
                             .zebraRow(i)
                     }
                     .plainRow()
-                } header: {
-                    PlainSectionHeader(title: String(localized: "Lecturers"))
                 }
             }
 
             if !result.topics.isEmpty {
                 Section {
+                    PlainSectionHeader(title: String(localized: "Topics"))
                     ForEach(result.topics.indexed, id: \.element.id) { i, topic in
                         TopicRow(topic: topic).zebraRow(i)
                     }
                     .plainRow()
-                } header: {
-                    PlainSectionHeader(title: String(localized: "Topics"))
                 }
             }
 
             if !result.lectures.isEmpty {
                 Section {
+                    PlainSectionHeader(title: String(localized: "Lectures"))
                     ForEach(result.lectures.indexed, id: \.element.id) { i, hit in
                         RowButton(action: { play(hit) }) {
                             LectureLine(hit, loading: starter.isLoading(hit),
@@ -111,8 +110,6 @@ struct SearchView: View {
                         .zebraRow(i)
                     }
                     .plainRow()
-                } header: {
-                    PlainSectionHeader(title: String(localized: "Lectures"))
                 }
             }
         }
@@ -153,6 +150,10 @@ struct SearchView: View {
 
     private var recentSection: some View {
         Section {
+            PlainSectionHeader(title: String(localized: "Recent"))
+                .overlay(alignment: .trailing) {
+                    SectionHeaderButton(title: String(localized: "Clear")) { history.clear() }
+                }
             ForEach(history.list.items.indexed, id: \.element) { i, q in
                 RowButton(action: { vm.query = q }) {
                     Text(q)
@@ -164,11 +165,6 @@ struct SearchView: View {
                 .zebraRow(i)
             }
             .plainRow()
-        } header: {
-            PlainSectionHeader(title: String(localized: "Recent"))
-                .overlay(alignment: .trailing) {
-                    SectionHeaderButton(title: String(localized: "Clear")) { history.clear() }
-                }
         }
     }
 

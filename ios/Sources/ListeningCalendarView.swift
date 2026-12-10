@@ -51,6 +51,7 @@ struct ListeningCalendarView: View {
                 }
                 ForEach(days, id: \.self) { day in
                     Section {
+                        PlainSectionHeader(title: dayTitle(day))
                         ForEach(log.entries(on: day).indexed, id: \.element.id) { i, entry in
                             RowButton(action: { play(entry) }) {
                                 LectureLine(entry, detail: heardFacts(entry), loading: starter.loading == entry.id,
@@ -59,8 +60,6 @@ struct ListeningCalendarView: View {
                             .zebraRow(i)
                         }
                         .plainRow()
-                    } header: {
-                        PlainSectionHeader(title: dayTitle(day))
                     }
                     .id(day)
                 }

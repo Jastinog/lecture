@@ -121,16 +121,16 @@ struct TopicView: View {
     private func details(_ page: TopicPage) -> some View {
         if let description = page.description, !description.isEmpty {
             Section {
+                PlainSectionHeader(title: String(localized: "Description"))
                 TopicDescription(text: description)
                     .padding(.vertical, 10)
                     .listRowSeparator(.hidden)
                     .plainRow()
-            } header: {
-                PlainSectionHeader(title: String(localized: "Description"))
             }
         }
 
         Section {
+            PlainSectionHeader(title: String(localized: "Information"))
             Group {
                 RowLink(value: page.lecturer ?? Lecturer(id: page.summary.lecturer.id, name: page.summary.lecturer.name)) {
                     FieldRow(label: String(localized: "lecturer", comment: "Topic information label"), value: page.summary.lecturer.name)
@@ -142,12 +142,11 @@ struct TopicView: View {
                 }
             }
             .plainRow()
-        } header: {
-            PlainSectionHeader(title: String(localized: "Information"))
         }
 
         if !page.related.isEmpty {
             Section {
+                PlainSectionHeader(title: String(localized: "More from \(page.summary.lecturer.name)"))
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: RowMetrics.margin) {
                         ForEach(page.related) { topic in
@@ -160,8 +159,6 @@ struct TopicView: View {
                 }
                 .listRowInsets(EdgeInsets())
                 .listRowSeparator(.hidden)
-            } header: {
-                PlainSectionHeader(title: String(localized: "More from \(page.summary.lecturer.name)"))
             }
         }
     }
@@ -206,6 +203,7 @@ struct TopicView: View {
     /// downloads keep it. `tagged` marks each lecture with its language.
     private func lectures(_ topic: TopicDetail, whole: TopicDetail, summary: Topic, tagged: Bool) -> some View {
         Section {
+            PlainSectionHeader(title: String(localized: "Lectures — \(topic.lectures.count)"))
             let loaded = player.holds(topic)
             let saved = ProgressStore.entry(topicID: topic.id)
             // Where the listener is: the player's live lecture, else the saved one.
@@ -236,8 +234,6 @@ struct TopicView: View {
                 .trackRow(index)
             }
             .plainRow()
-        } header: {
-            PlainSectionHeader(title: String(localized: "Lectures — \(topic.lectures.count)"))
         }
     }
 

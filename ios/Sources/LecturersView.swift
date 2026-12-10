@@ -77,6 +77,7 @@ struct LecturersView: View {
 
             if !pins.items.isEmpty {
                 Section {
+                    PlainSectionHeader(title: String(localized: "Pinned"))
                     ForEach(pins.items.indexed, id: \.element.id) { i, pin in
                         RowLink(value: pin.ref) { PersonRow(name: pin.name, photo: pin.photoURL) }
                             .classicSwipeButton(String(localized: "Unpin"), id: "pin\(pin.id)", tint: .blue) {
@@ -85,8 +86,6 @@ struct LecturersView: View {
                             .zebraRow(i)
                     }
                     .plainRow()
-                } header: {
-                    PlainSectionHeader(title: String(localized: "Pinned"))
                 }
             }
 
@@ -100,6 +99,7 @@ struct LecturersView: View {
                 let lecturers = vm.items.filter { $0.level == level }
                 if !lecturers.isEmpty {
                     Section {
+                        PlainSectionHeader(title: level.sectionTitle)
                         ForEach(lecturers.indexed, id: \.element.id) { i, lecturer in
                             RowLink(value: lecturer) { LecturerRow(lecturer: lecturer) }
                                 .classicSwipeButton(pins.isPinned(lecturer.id) ? String(localized: "Unpin") : String(localized: "Pin"),
@@ -109,8 +109,6 @@ struct LecturersView: View {
                                 .zebraRow(i)
                         }
                         .plainRow()
-                    } header: {
-                        PlainSectionHeader(title: level.sectionTitle)
                     }
                 }
             }
@@ -254,12 +252,11 @@ struct LecturerView: View {
 
             if let bio = lecturer?.bio, !bio.isEmpty {
                 Section {
+                    PlainSectionHeader(title: String(localized: "Biography"))
                     TopicDescription(text: bio)
                         .padding(.vertical, 10)
                         .listRowSeparator(.hidden)
                         .plainRow()
-                } header: {
-                    PlainSectionHeader(title: String(localized: "Biography"))
                 }
             }
 
@@ -277,23 +274,21 @@ struct LecturerView: View {
 
             if let selections = selectionsByLanguage[language ?? ""], !selections.isEmpty {
                 Section {
+                    PlainSectionHeader(title: String(localized: "Selections"))
                     ForEach(selections.indexed, id: \.element.id) { i, selection in
                         SelectionRow(selection: selection).zebraRow(i)
                     }
                     .plainRow()
-                } header: {
-                    PlainSectionHeader(title: String(localized: "Selections"))
                 }
             }
 
             ForEach(sections, id: \.group) { section in
                 Section {
+                    PlainSectionHeader(title: section.group)
                     ForEach(section.topics.indexed, id: \.element.id) { i, topic in
                         TopicRow(topic: topic).zebraRow(i)
                     }
                     .plainRow()
-                } header: {
-                    PlainSectionHeader(title: section.group)
                 }
             }
         }

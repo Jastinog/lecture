@@ -68,16 +68,16 @@ struct HomeView: View {
             }
             if unfinished.count > 1 {
                 Section {
+                    PlainSectionHeader(title: String(localized: "Continue"))
                     ForEach(unfinished.dropFirst().indexed, id: \.element.id) { i, item in
                         ContinueRow(item: item, starter: starter).zebraRow(i).plainRow()
                     }
-                } header: {
-                    PlainSectionHeader(title: String(localized: "Continue"))
                 }
             }
 
             if let hit = model.feed?.lectureOfTheDay {
                 Section {
+                    PlainSectionHeader(title: String(localized: "Lecture of the Day"))
                     let current = player.isCurrent(topicID: hit.topic.id, lectureID: hit.lecture.id)
                     FeatureCard(coverURL: hit.topic.coverURL,
                                 title: hit.lecture.displayTitle(at: hit.index),
@@ -94,14 +94,13 @@ struct HomeView: View {
                     }
                     .bareRow(insets: EdgeInsets(top: 0, leading: RowMetrics.margin,
                                                 bottom: 8, trailing: RowMetrics.margin))
-                } header: {
-                    PlainSectionHeader(title: String(localized: "Lecture of the Day"))
                 }
             }
 
             if let feed = model.feed {
                 if !feed.trending.isEmpty {
                     Section {
+                        PlainSectionHeader(title: String(localized: "Trending"))
                         ForEach(feed.trending.indexed, id: \.element.id) { i, hit in
                             RowButton(action: { starter.play(hit, player: player, router: router) }) {
                                 LectureLine(hit, loading: starter.isLoading(hit),
@@ -110,12 +109,16 @@ struct HomeView: View {
                             .zebraRow(i)
                         }
                         .plainRow()
-                    } header: {
-                        PlainSectionHeader(title: String(localized: "Trending"))
                     }
                 }
                 if !feed.newTopics.isEmpty {
                     Section {
+                        PlainSectionHeader(title: String(localized: "New Topics"))
+                            .overlay(alignment: .trailing) {
+                                SectionHeaderButton(title: String(localized: "All")) {
+                                    router.push(NewTopicsRoute())
+                                }
+                            }
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(alignment: .top, spacing: 16) {
                                 ForEach(feed.newTopics) { TopicCard(topic: $0) }
@@ -124,23 +127,15 @@ struct HomeView: View {
                             .padding(.vertical, 16)
                         }
                         .bareRow()
-                    } header: {
-                        PlainSectionHeader(title: String(localized: "New Topics"))
-                            .overlay(alignment: .trailing) {
-                                SectionHeaderButton(title: String(localized: "All")) {
-                                    router.push(NewTopicsRoute())
-                                }
-                            }
                     }
                 }
                 if !feed.selections.isEmpty {
                     Section {
+                        PlainSectionHeader(title: String(localized: "Selections"))
                         ForEach(feed.selections.indexed, id: \.element.id) { i, selection in
                             SelectionRow(selection: selection, showsLecturer: true).zebraRow(i)
                         }
                         .plainRow()
-                    } header: {
-                        PlainSectionHeader(title: String(localized: "Selections"))
                     }
                 }
             } else if model.loading {
