@@ -73,13 +73,19 @@ extension View {
             .listRowBackground(background)
     }
 
-    /// A cover's finish: rounded corners, a hairline rim that keeps dark
-    /// covers off the dark stage, and a soft shadow. Apply to a `CoverImage`.
+    /// A cover's finish: rounded corners, a light glass rim on the inside of
+    /// the edge, and a soft shadow. Apply to a `CoverImage`.
     func bookCover(corner: CGFloat = 6) -> some View {
         let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
         return clipShape(shape)
-            .overlay { shape.strokeBorder(.white.opacity(0.08), lineWidth: 0.5) }
+            .overlay { GlassRim(shape: shape, width: corner >= 10 ? 1 : 0.75) }
             .background { shape.fill(.black).shadow(color: .black.opacity(0.45), radius: 6, y: 3) }
+    }
+
+    /// A round photo's finish: the same glass rim on a circle.
+    func photoRim(width: CGFloat = 0.75) -> some View {
+        clipShape(Circle())
+            .overlay { GlassRim(shape: Circle(), width: width) }
     }
 
     /// A small cover in a row: the same finish with a smaller corner.
@@ -90,6 +96,34 @@ extension View {
     /// A large cover or portrait: the same finish, rounder.
     func goldFrame(gap: CGFloat = 4) -> some View {
         bookCover(corner: 12)
+    }
+}
+
+/// The light edge round a picture, like a pane of glass catching the light:
+/// a bright line along the top-left that thins to almost nothing at the
+/// bottom-right, where a faint second light comes back. Drawn inside the
+/// edge and lightened onto the picture, so it shows on dark and pale covers
+/// alike without a hard frame.
+struct GlassRim<S: InsettableShape>: View {
+    let shape: S
+    var width: CGFloat = 1
+
+    var body: some View {
+        shape
+            .strokeBorder(LinearGradient(stops: [.init(color: .white.opacity(0.45), location: 0),
+                                                 .init(color: .white.opacity(0.12), location: 0.35),
+                                                 .init(color: .white.opacity(0.04), location: 0.7),
+                                                 .init(color: .white.opacity(0.18), location: 1)],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing),
+                          lineWidth: width)
+            .blendMode(.plusLighter)
+            // A faint dark line just inside it, so the light reads as an
+            // edge on a pale cover too.
+            .overlay {
+                shape.inset(by: width).strokeBorder(.black.opacity(0.18), lineWidth: 0.5)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 

@@ -377,7 +377,7 @@ struct PersonPhoto: View {
     /// Round, with a hairline rim that keeps a dark photo off the dark stage.
     var body: some View {
         CoverImage(url: url, size: size, corner: size / 2, placeholder: .person)
-            .overlay { Circle().strokeBorder(.white.opacity(0.08), lineWidth: 0.5) }
+            .photoRim()
             .accessibilityHidden(true)
     }
 }

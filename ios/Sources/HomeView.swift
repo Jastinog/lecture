@@ -348,10 +348,7 @@ struct ContinueCard: View {
             BlurredCover(url: coverURL, color: tint.color.mix(with: Palette.surface, by: 0.4), radius: 50)
                 .overlay { Color.black.opacity(0.35) }
                 .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 26, style: .continuous)
-                        .strokeBorder(.white.opacity(0.08), lineWidth: 0.5)
-                }
+                .overlay { GlassRim(shape: RoundedRectangle(cornerRadius: 26, style: .continuous)) }
         }
         .contentShape(Rectangle())
         .onTapGesture(perform: open)

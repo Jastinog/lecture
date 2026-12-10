@@ -372,7 +372,7 @@ private struct LecturerHeader: View {
     var body: some View {
         VStack(spacing: 12) {
             CoverImage(url: lecturer?.photoURL, size: 148, corner: 74, placeholder: .person)
-                .overlay { Circle().strokeBorder(.white.opacity(0.1), lineWidth: 0.5) }
+                .photoRim(width: 1.25)
                 .shadow(color: .black.opacity(0.45), radius: 20, y: 10)
                 .padding(.bottom, 4)
             VStack(spacing: 4) {
