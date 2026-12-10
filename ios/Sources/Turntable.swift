@@ -18,8 +18,6 @@ import UIKit
 /// finger scrubs (one revolution is 30 seconds, clockwise forward); a tap
 /// plays or pauses.
 struct Turntable: View {
-    /// The topic's cover, printed on the label.
-    var cover: URL? = nil
     let glow: Color
     /// The record's diameter in points.
     let diameter: CGFloat
@@ -150,23 +148,38 @@ struct Turntable: View {
 
     // MARK: Label
 
-    /// The record's label: the topic's cover, turning with the record, under
-    /// the same light as the vinyl.
+    /// The record's label: the same for every lecture, the ISKCON emblem in
+    /// its terracotta on cream paper, turning with the record, under the same
+    /// light as the vinyl. (Never the topic's cover: without one that is the
+    /// lecturer's photo, and a teacher's face shouldn't spin.)
     private var label: some View {
         let labelSize = diameter * Self.labelRadius
-        return CoverImage(url: cover, size: labelSize, corner: 0)
-            .clipShape(Circle())
+        return Circle().fill(Self.labelPaper)
+            .frame(width: labelSize, height: labelSize)
             .overlay {
-                Circle().strokeBorder(.white.opacity(0.25), lineWidth: 1)
-                    .padding(labelSize * 0.07)
+                Circle().strokeBorder(Self.labelInk.opacity(0.5), lineWidth: 1)
+                    .padding(labelSize * 0.06)
             }
             .overlay {
-                Circle().fill(RadialGradient(colors: [.white.opacity(0.1), .clear, .black.opacity(0.3)],
+                Image("IskconLogo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: labelSize * 0.54)
+                    // The spindle comes through between the lotus and the
+                    // name, clear of the tulasi leaf.
+                    .offset(y: -labelSize * 0.1)
+            }
+            .overlay {
+                Circle().fill(RadialGradient(colors: [.white.opacity(0.1), .clear, .black.opacity(0.25)],
                                              center: UnitPoint(x: 0.35, y: 0.3),
                                              startRadius: 0, endRadius: labelSize * 0.7))
             }
             .overlay { Circle().strokeBorder(.black.opacity(0.45), lineWidth: 1.5) }
     }
+
+    /// The label's paper and the emblem's own terracotta.
+    private static let labelPaper = Palette.rgb(0xF2E8D5)
+    private static let labelInk = Palette.rgb(0xB74233)
 
     // MARK: Tonearm
 

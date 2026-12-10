@@ -214,7 +214,7 @@ struct NowPlayingView: View {
             // still fits on its right.
             let diameter = min((geo.size.width - 24) / (2 * Turntable.halfReach),
                                geo.size.height / Turntable.height) * 2
-            Turntable(cover: player.topic?.coverURL, glow: tint.color, diameter: diameter,
+            Turntable(glow: tint.color, diameter: diameter,
                       isPlaying: player.isPlaying, clock: player.clock,
                       seek: player.seek, togglePlay: player.togglePlayPause)
                 .offset(x: Turntable.centreShift * diameter / 2)
