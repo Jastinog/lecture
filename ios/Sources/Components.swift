@@ -670,7 +670,7 @@ struct LanguageTag: View {
             .background(Capsule().fill(.white.opacity(0.1)))
             .rowForeground(Palette.secondaryText)
             .fixedSize()
-            .accessibilityLabel(Locale.current.localizedString(forLanguageCode: code) ?? code)
+            .accessibilityLabel(AppLanguage.current.locale.localizedString(forLanguageCode: code) ?? code)
     }
 }
 

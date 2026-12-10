@@ -60,7 +60,7 @@ struct ListeningEntry: Codable, Identifiable, Hashable {
 
     var lastHeardDate: Date { Date(timeIntervalSince1970: lastHeard) }
     /// "21:05".
-    var lastHeardTime: String { lastHeardDate.formatted(date: .omitted, time: .shortened) }
+    var lastHeardTime: String { lastHeardDate.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: AppLanguage.current.locale)) }
 }
 
 /// What was listened to on each day, synced across the listener's devices

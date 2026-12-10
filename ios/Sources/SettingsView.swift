@@ -5,7 +5,7 @@ struct SettingsView: View {
     @ObservedObject private var recents = RecentsStore.shared
     @ObservedObject private var dl = DownloadManager.shared
     @ObservedObject private var vinyl = VinylAmbience.shared
-    @State private var language = AppLanguage.chosen
+    @ObservedObject private var languages = LanguageStore.shared
 
     var body: some View {
         GroupedList {
@@ -25,18 +25,7 @@ struct SettingsView: View {
     private var languageSection: some View {
         GroupedSection(String(localized: "General")) {
             PickerRow(title: String(localized: "Language"), options: AppLanguage.allCases, label: \.name,
-                      selection: language, pick: pick)
-        }
-    }
-
-    private func pick(_ language: AppLanguage) {
-        guard language != self.language else { return }
-        language.choose()
-        self.language = language
-        // iOS loads an app's language once, at launch.
-        if language != .current {
-            Alerts.shared.show(language.name, message: language.localized(
-                "Close the app and open it again to switch the language."))
+                      selection: languages.language, pick: { languages.choose($0) })
         }
     }
 
@@ -111,24 +100,22 @@ enum AppLanguage: String, CaseIterable {
     }
 
     /// The one the app runs in now.
-    static var current: AppLanguage {
-        Bundle.main.preferredLocalizations.first.flatMap(AppLanguage.init) ?? .en
-    }
+    static var current: AppLanguage { LanguageStore.current }
 
-    /// The one it runs in from the next launch.
-    static var chosen: AppLanguage {
+    /// The one iOS launched the app in: the saved choice, else the phone's.
+    static var launched: AppLanguage {
         let preferred = UserDefaults.standard.stringArray(forKey: "AppleLanguages") ?? []
         return Bundle.preferredLocalizations(from: allCases.map(\.rawValue), forPreferences: preferred)
-            .first.flatMap(AppLanguage.init) ?? current
+            .first.flatMap(AppLanguage.init) ?? .en
     }
 
-    func choose() {
-        UserDefaults.standard.set([rawValue], forKey: "AppleLanguages")
+    /// The language's own strings.
+    var bundle: Bundle? {
+        Bundle.main.path(forResource: rawValue, ofType: "lproj").flatMap(Bundle.init(path:))
     }
 
-    /// `key` in this language, whichever one the app runs in.
-    func localized(_ key: String.LocalizationValue) -> String {
-        let bundle = Bundle.main.path(forResource: rawValue, ofType: "lproj").flatMap(Bundle.init(path:)) ?? .main
-        return String(localized: key, bundle: bundle)
+    /// Dates and numbers in this language, in the phone's region.
+    var locale: Locale {
+        Locale(languageCode: Locale.LanguageCode(rawValue), languageRegion: Locale.current.region)
     }
 }

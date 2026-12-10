@@ -105,7 +105,7 @@ struct ListeningCalendarView: View {
 
     /// "Thursday, 15 October · 1 h 20 min".
     private func dayTitle(_ day: Date) -> String {
-        let date = day.formatted(.dateTime.weekday(.wide).day().month(.wide))
+        let date = day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(AppLanguage.current.locale))
         return "\(date) · \(formatDuration(log.seconds(on: day)))"
     }
 }
@@ -143,7 +143,8 @@ enum CalendarMonth {
 
     /// The weekday names in the phone's order: "Mon", "Tue"…
     static var weekdays: [String] {
-        let calendar = Calendar.current
+        var calendar = Calendar.current
+        calendar.locale = AppLanguage.current.locale
         let names = calendar.shortStandaloneWeekdaySymbols
         let first = calendar.firstWeekday - 1
         return Array(names[first...] + names[..<first])
@@ -173,7 +174,7 @@ private struct CalendarMonthGrid: View {
         let thisMonth = calendar.isDate(month, equalTo: Date(), toGranularity: .month)
         return VStack(spacing: 0) {
             CalendarBanner(canStepForward: !thisMonth, step: step) {
-                Text(month.formatted(.dateTime.month(.wide).year()))
+                Text(month.formatted(.dateTime.month(.wide).year().locale(AppLanguage.current.locale)))
                     .font(.app(.title3, weight: .heavy))
                     .bannerInk()
             }
@@ -230,7 +231,7 @@ private struct CalendarMonthGrid: View {
         }
         .buttonStyle(.plain)
         .disabled(day > Date())
-        .accessibilityLabel(day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+        .accessibilityLabel(day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(AppLanguage.current.locale)))
         .accessibilityValue(heard ? String(localized: "Listened") : "")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

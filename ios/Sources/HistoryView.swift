@@ -68,7 +68,7 @@ struct HistoryView: View {
 
     /// When it was heard last: the time today and yesterday, the date before.
     private func when(_ entry: ListeningEntry, on day: String) -> String {
-        day == Self.earlier ? entry.lastHeardDate.formatted(.dateTime.day().month(.abbreviated)) : entry.lastHeardTime
+        day == Self.earlier ? entry.lastHeardDate.formatted(.dateTime.day().month(.abbreviated).locale(AppLanguage.current.locale)) : entry.lastHeardTime
     }
 
     private static var earlier: String { String(localized: "Earlier") }

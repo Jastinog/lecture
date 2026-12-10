@@ -167,7 +167,7 @@ struct TopicView: View {
         }
         fields.append((String(localized: "language", comment: "Topic information label"), page.languages.isEmpty ? nil : page.languages.map(\.name).joined(separator: ", ")))
         fields.append((String(localized: "years", comment: "Topic information label"), page.years.map { $0.lowerBound == $0.upperBound ? "\($0.lowerBound)" : "\($0.lowerBound)–\($0.upperBound)" }))
-        fields.append((String(localized: "added", comment: "Topic information label"), page.addedDate.map { $0.formatted(.dateTime.day().month(.abbreviated).year()) }))
+        fields.append((String(localized: "added", comment: "Topic information label"), page.addedDate.map { $0.formatted(.dateTime.day().month(.abbreviated).year().locale(AppLanguage.current.locale)) }))
         return fields.compactMap { label, value in value.map { (label, $0) } }
     }
 

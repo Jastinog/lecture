@@ -1621,22 +1621,6 @@
         }
       }
     },
-    "Close the app and open it again to switch the language.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Закройте приложение и откройте снова, чтобы сменить язык."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Закрийте застосунок і відкрийте знову, щоб змінити мову."
-          }
-        }
-      }
-    },
     "Continue": {
       "localizations": {
         "ru": {

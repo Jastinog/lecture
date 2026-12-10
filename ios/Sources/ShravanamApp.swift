@@ -8,12 +8,14 @@ struct ShravanamApp: App {
     init() {
         // Roomier URL cache so covers seen before still show offline.
         URLCache.shared = URLCache(memoryCapacity: 32 << 20, diskCapacity: 300 << 20)
+        // Strings come from the chosen language before anything is drawn.
+        _ = LanguageStore.shared
         ClassicAppearance.apply()
     }
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            LanguageRoot()
                 .tint(Palette.accent)
                 .font(.app(.body))
                 // Text grows with the reader's size up to the largest standard
@@ -30,6 +32,15 @@ struct ShravanamApp: App {
                     _ = VinylAmbience.shared
                 }
         }
+    }
+}
+
+/// The app in its chosen language, drawn afresh when it changes.
+private struct LanguageRoot: View {
+    @ObservedObject private var languages = LanguageStore.shared
+
+    var body: some View {
+        RootView().appLanguage(languages.language)
     }
 }
 
@@ -87,7 +98,9 @@ enum SidebarTab: String, CaseIterable, Identifiable {
 
 struct RootView: View {
     @StateObject private var player = AudioPlayer.shared
-    @State private var selection: SidebarTab = .home
+    /// Kept across the redraw a language switch makes, so Settings stays open.
+    @State private var selection: SidebarTab = RootView.lastSelection
+    private static var lastSelection = SidebarTab.home
     @ObservedObject private var visibility = TabBarVisibility.shared
     @Environment(\.scenePhase) private var scenePhase
 
@@ -162,6 +175,7 @@ extension RootView {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .onChange(of: selection) { _, tab in Self.lastSelection = tab }
         .tabViewBottomAccessory(isEnabled: player.topic != nil && visibility.showsAccessory) {
             MiniPlayerBar { selection.router.push(NowPlayingRoute()) }
         }
@@ -171,7 +185,8 @@ extension RootView {
 #if DEBUG
 /// Opens a screen at launch for screenshots, from launch arguments:
 /// `-debugTab lecturers` picks a tab; `-debugOpen topic:45`, `lecturer:1`,
-/// `play:45`, `search`, `calendar` or `new` opens a page on it.
+/// `play:45`, `search`, `calendar` or `new` opens a page on it;
+/// `-debugLanguage ru` switches the language two seconds in.
 @MainActor
 private enum DebugLaunch {
     private static let starter = LectureStarter()
@@ -180,6 +195,11 @@ private enum DebugLaunch {
         let defaults = UserDefaults.standard
         if let tab = defaults.string(forKey: "debugTab").flatMap(SidebarTab.init(rawValue:)) {
             selection.wrappedValue = tab
+        }
+        if let code = defaults.string(forKey: "debugLanguage"), let language = AppLanguage(rawValue: code) {
+            // Switches in place, after launch, as the Settings picker does.
+            try? await Task.sleep(for: .seconds(2))
+            LanguageStore.shared.choose(language)
         }
         guard let open = defaults.string(forKey: "debugOpen") else { return }
         let router = selection.wrappedValue.router
