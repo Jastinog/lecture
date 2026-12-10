@@ -58,9 +58,10 @@ struct TopicView: View {
             // The head carries the title; the bar shows it once that has
             // scrolled away under it.
             ToolbarItem(placement: .principal) {
-                ClassicTitle(page?.detail.title ?? seed?.title ?? "")
-                    .opacity(scroll.y > Self.titleShownAfter ? 1 : 0)
-                    .animation(.easeOut(duration: 0.2), value: scroll.y > Self.titleShownAfter)
+                // Its own view: reading the scroll here would rebuild the
+                // whole page on every frame of it.
+                ScrollRevealedTitle(title: page?.detail.title ?? seed?.title ?? "", scroll: scroll,
+                                    after: Self.titleShownAfter)
             }
         }
         .task(id: id) { await load() }
@@ -326,8 +327,9 @@ private struct TopicPageHead<Buttons: View>: View {
         let topic = page.detail
         VStack(spacing: 14) {
             CoverImage(url: cover, width: TopicPageMetrics.coverWidth, corner: 12, hiRes: true)
-                .bookCover(corner: 12)
+                .bookFinish(corner: 12)
                 .shadow(color: glow.opacity(0.8), radius: 36, y: 16)
+                .flattened(margin: 90)
                 .padding(.bottom, 6)
 
             VStack(spacing: 5) {

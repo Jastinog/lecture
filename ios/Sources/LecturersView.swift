@@ -192,9 +192,9 @@ struct LecturerView: View {
     @State private var failed = false
     @ObservedObject private var choices = LanguageChoiceStore.shared
     private let fallbackName: String
-    /// Whether the bar shows the name: once the header's name is scrolled under it.
-    @State private var titleShown = false
+    /// How far the page is scrolled, for the glow and the bar's name.
     @State private var scroll = PageScroll()
+    /// The bar shows the name once the header's own has scrolled under it.
     private static let titleShownAfter: CGFloat = 200
 
     init(lecturer: Lecturer) {
@@ -300,14 +300,13 @@ struct LecturerView: View {
         // The name shows in the bar once the header's own has scrolled away.
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, y in
             scroll.y = y
-            let shown = y > Self.titleShownAfter
-            if shown != titleShown { withAnimation(.easeOut(duration: 0.2)) { titleShown = shown } }
         }
         .navigationTitle(lecturer?.name ?? fallbackName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {
-                ClassicTitle(lecturer?.name ?? fallbackName).opacity(titleShown ? 1 : 0)
+                ScrollRevealedTitle(title: lecturer?.name ?? fallbackName, scroll: scroll,
+                                    after: Self.titleShownAfter)
             }
             if let lecturer {
                 ClassicToolbarItem(.trailing) { PinBarButton(lecturer: lecturer) }
@@ -372,8 +371,9 @@ private struct LecturerHeader: View {
     var body: some View {
         VStack(spacing: 12) {
             CoverImage(url: lecturer?.photoURL, size: 148, corner: 74, placeholder: .person)
-                .photoRim(width: 1.25)
+                .photoFinish(width: 1.25)
                 .shadow(color: .black.opacity(0.45), radius: 20, y: 10)
+                .flattened(margin: 50)
                 .padding(.bottom, 4)
             VStack(spacing: 4) {
                 Text(lecturer?.name ?? fallbackName)

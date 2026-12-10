@@ -1,4 +1,5 @@
 import SwiftUI
+import ImageIO
 
 /// Formats seconds as `h:mm:ss` / `m:ss`.
 func formatTime(_ seconds: Double) -> String {
@@ -54,9 +55,8 @@ struct CoverImage: View {
     /// `none` draws nothing: a backdrop shows its tint until the cover loads.
     enum Placeholder { case topic, person, none }
 
-    /// Portrait cover sized from its width (≈7:10, like the site). Pass `hiRes` for
-    /// large covers (the detail hero) to pull the full-resolution original with a
-    /// graceful fallback; lists keep the lightweight embedded thumb.
+    /// Portrait cover sized from its width (≈7:10, like the site). `hiRes` is
+    /// kept for callers: every cover is now decoded at the size it's drawn.
     init(url: URL?, width: CGFloat, corner: CGFloat = 0, hiRes: Bool = false,
          placeholder: Placeholder = .topic) {
         self.urls = url.map { [$0] } ?? []
@@ -64,11 +64,10 @@ struct CoverImage: View {
         self.height = CoverAspect.height(forWidth: width)
         self.corner = corner
         self.placeholder = placeholder
-        _image = State(initialValue: ImageCache.cached(urls.first))
+        _image = State(initialValue: ImageCache.nearest(urls.first, pixels: ImageCache.pixels(width, height)))
     }
 
-    /// Square cover (compact thumbnails such as the mini player). Pass `hiRes` for
-    /// the large Now Playing artwork to pull the full-resolution original.
+    /// Square cover (compact thumbnails such as the mini player).
     init(url: URL?, size: CGFloat, corner: CGFloat = 8, hiRes: Bool = false,
          placeholder: Placeholder = .topic) {
         self.urls = url.map { [$0] } ?? []
@@ -76,10 +75,13 @@ struct CoverImage: View {
         self.height = size
         self.corner = corner
         self.placeholder = placeholder
-        _image = State(initialValue: ImageCache.cached(urls.first))
+        _image = State(initialValue: ImageCache.nearest(urls.first, pixels: ImageCache.pixels(size, size)))
     }
 
     @State private var image: UIImage?
+
+    /// The longest side the cover is decoded at, in pixels.
+    private var pixels: Int { ImageCache.pixels(width, height) }
 
     var body: some View {
         Group {
@@ -105,86 +107,140 @@ struct CoverImage: View {
         }
         .frame(width: width, height: height)
         .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
-        // Fetch only when the URL changes. The cached image is read synchronously
-        // in init (above), so a re-created view (e.g. the mini player rebuilding on a
-        // lecture change) shows it immediately instead of flashing the placeholder.
-        .task(id: urls.first) { await load() }
+        // Fetch only when the URL (or the size) changes. The cached image is
+        // read synchronously in init (above), so a re-created view (e.g. a row
+        // scrolled back into view, the mini player rebuilding on a lecture
+        // change) shows it at once instead of flashing the placeholder.
+        .task(id: ImageCache.Key(url: urls.first, pixels: pixels)) { await load() }
     }
 
     private func load() async {
         guard let primary = urls.first else { image = nil; return }
-        if let cached = ImageCache.cached(primary) {
+        if let cached = ImageCache.cached(primary, pixels: pixels) {
             if image !== cached { image = cached }
             return
         }
-        if let loaded = await ImageCache.load(candidates: urls) { image = loaded }
+        // The view may be the same one showing another cover (the mini player
+        // on a lecture change): drop it for this cover at another size, or the
+        // placeholder, until this one loads.
+        let interim = ImageCache.nearest(primary, pixels: pixels)
+        if image !== interim { image = interim }
+        let loaded = await ImageCache.load(candidates: urls, pixels: pixels)
+        // A newer URL or size has taken over: its own load sets the image.
+        guard !Task.isCancelled, let loaded else { return }
+        image = loaded
     }
 }
 
 /// In-memory cache of decoded covers, shared across all `CoverImage` instances.
+/// Each is decoded at the size it's drawn (a row's thumbnail is a fraction of
+/// the 512px original), so a long list keeps many more of them and the GPU
+/// never scales a large bitmap down on every frame.
 private enum ImageCache {
     /// Bounded by decoded bytes, not only by memory warnings: a long scroll
     /// through the catalog would otherwise keep every cover it passed.
-    static let shared: NSCache<NSURL, UIImage> = {
-        let cache = NSCache<NSURL, UIImage>()
+    static let shared: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
         cache.totalCostLimit = 96 << 20
         return cache
     }()
+
+    /// A cover at one decoded size.
+    struct Key: Hashable {
+        let url: URL?
+        let pixels: Int
+
+        var name: NSString { "\(url?.absoluteString ?? "")#\(pixels)" as NSString }
+    }
+
+    /// The longest side, in pixels, of a cover drawn `width` × `height`
+    /// points: rounded up to a step so near sizes share a bitmap, and never
+    /// past what the screen can show.
+    @MainActor static func pixels(_ width: CGFloat, _ height: CGFloat) -> Int {
+        let exact = max(width, height) * screenScale
+        let step: CGFloat = 64
+        return Int(min(max((exact / step).rounded(.up), 1) * step, maxPixels))
+    }
+
+    @MainActor private static let screenScale: CGFloat =
+        (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.screen.scale ?? 3
 
     /// What a decoded bitmap weighs, for the cache's limit.
     private static func cost(_ image: UIImage) -> Int {
         Int(image.size.width * image.scale * image.size.height * image.scale) * 4
     }
 
-    static func cached(_ url: URL?) -> UIImage? {
+    static func cached(_ url: URL?, pixels: Int) -> UIImage? {
         guard let url else { return nil }
-        return shared.object(forKey: url as NSURL)
+        return shared.object(forKey: Key(url: url, pixels: pixels).name)
     }
 
-    /// In-flight loads keyed by the primary URL, so concurrent requests for the same
-    /// cover (e.g. the hero's stacked sharp + blurred copies) share one fetch+decode
-    /// instead of each downloading the ~1 MB original. Main-actor isolated: every
-    /// `CoverImage.load()` runs on the main actor, so plain dictionary access is safe.
-    @MainActor private static var inFlight: [URL: Task<UIImage?, Never>] = [:]
+    /// The sizes each cover has been decoded at (some may since have been
+    /// evicted).
+    @MainActor private static var sizes: [URL: Set<Int>] = [:]
 
-    /// Loads the sharpest available cover from `candidates`, decoding and caching it
-    /// under the primary key (and the candidate that actually served it).
-    @MainActor static func load(candidates: [URL]) async -> UIImage? {
+    /// The cover at `pixels`, else at the nearest size decoded, preferring a
+    /// larger one: shown while the right size loads, so a cover seen in a row
+    /// is there at once on the page it opens, not after a blank moment.
+    @MainActor static func nearest(_ url: URL?, pixels: Int) -> UIImage? {
+        guard let url else { return nil }
+        if let exact = cached(url, pixels: pixels) { return exact }
+        let others = (sizes[url] ?? []).sorted { a, b in
+            (a >= pixels) != (b >= pixels) ? a >= pixels : abs(a - pixels) < abs(b - pixels)
+        }
+        for size in others { if let image = cached(url, pixels: size) { return image } }
+        return nil
+    }
+
+    @MainActor private static func store(_ image: UIImage, _ url: URL, pixels: Int) {
+        shared.setObject(image, forKey: Key(url: url, pixels: pixels).name, cost: cost(image))
+        sizes[url, default: []].insert(pixels)
+    }
+
+    /// In-flight loads by cover and size, so concurrent requests for the same
+    /// one (e.g. the same cover in two rows on screen) share one fetch+decode.
+    /// Main-actor isolated: every `CoverImage.load()` runs on the main actor,
+    /// so plain dictionary access is safe.
+    @MainActor private static var inFlight: [Key: Task<UIImage?, Never>] = [:]
+
+    /// Loads the first available cover of `candidates`, decoding it down to
+    /// `pixels` and caching it under the primary key (and the candidate that
+    /// actually served it).
+    @MainActor static func load(candidates: [URL], pixels: Int) async -> UIImage? {
         guard let primary = candidates.first else { return nil }
-        if let cached = cached(primary) { return cached }
-        if let existing = inFlight[primary] { return await existing.value }
+        if let cached = cached(primary, pixels: pixels) { return cached }
+        let key = Key(url: primary, pixels: pixels)
+        if let existing = inFlight[key] { return await existing.value }
 
         let task = Task<UIImage?, Never> {
             guard let (hit, data) = await candidates.firstAvailableData(),
-                  let loaded = await decode(data) else { return nil }
-            shared.setObject(loaded, forKey: primary as NSURL, cost: cost(loaded))
-            if hit != primary { shared.setObject(loaded, forKey: hit as NSURL, cost: cost(loaded)) }
+                  let loaded = await decode(data, pixels: pixels) else { return nil }
+            store(loaded, primary, pixels: pixels)
+            if hit != primary { store(loaded, hit, pixels: pixels) }
             return loaded
         }
-        inFlight[primary] = task
+        inFlight[key] = task
         let result = await task.value
-        inFlight[primary] = nil
+        inFlight[key] = nil
         return result
     }
 
-    /// Decodes image data into a draw-ready bitmap off the main thread. `UIImage(data:)`
-    /// alone defers JPEG decompression until the image is first drawn — which lands on
-    /// the main thread exactly as a cell scrolls into view, hitching the scroll.
-    /// `preparingForDisplay()` forces that decode now, on a background task, so the
-    /// cached image is ready to composite with no main-thread work. Full-size
-    /// originals (the player's and topic page's art) are decoded straight down to
-    /// what the screen can show, not into a bitmap many times its size.
-    nonisolated private static func decode(_ data: Data) async -> UIImage? {
+    /// Decodes image data into a draw-ready bitmap no larger than `pixels` on
+    /// its longest side, off the main thread. `UIImage(data:)` alone defers
+    /// JPEG decompression until the image is first drawn — which lands on the
+    /// main thread exactly as a cell scrolls into view, hitching the scroll.
+    /// ImageIO's thumbnail decodes straight to the size asked (never up), and
+    /// at once.
+    nonisolated private static func decode(_ data: Data, pixels: Int) async -> UIImage? {
         await Task.detached(priority: .utility) {
-            guard let image = UIImage(data: data) else { return nil }
-            let longest = max(image.size.width, image.size.height) * image.scale
-            if longest > maxPixels {
-                let k = maxPixels / longest
-                let size = CGSize(width: image.size.width * image.scale * k,
-                                  height: image.size.height * image.scale * k)
-                if let small = image.preparingThumbnail(of: size) { return small }
-            }
-            return image.preparingForDisplay() ?? image
+            let options = [kCGImageSourceShouldCache: false] as CFDictionary
+            guard let source = CGImageSourceCreateWithData(data as CFData, options) else { return nil }
+            let thumbnail = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                             kCGImageSourceCreateThumbnailWithTransform: true,
+                             kCGImageSourceShouldCacheImmediately: true,
+                             kCGImageSourceThumbnailMaxPixelSize: pixels] as CFDictionary
+            guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnail) else { return nil }
+            return UIImage(cgImage: image)
         }.value
     }
 
@@ -838,12 +894,10 @@ struct CheckmarkRow: View {
         }
     }
 
-    /// Reads the row's highlight, which only exists inside the row's style.
     private struct Content: View {
         let title: String
         let detail: String?
         let isSelected: Bool
-        @Environment(\.rowHighlighted) private var highlighted
 
         var body: some View {
             HStack {

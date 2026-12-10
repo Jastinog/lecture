@@ -74,16 +74,29 @@ extension View {
     }
 
     /// A cover's finish: rounded corners, a light glass rim on the inside of
-    /// the edge, and a soft shadow. Apply to a `CoverImage`.
+    /// the edge, and a soft shadow. Apply to a `CoverImage`. Drawn as one
+    /// bitmap (see `flattened`), so a list of covers scrolls without
+    /// compositing a shadow and a blend for each of them on every frame.
     func bookCover(corner: CGFloat = 6) -> some View {
+        bookFinish(corner: corner).flattened(margin: 16)
+    }
+
+    /// `bookCover` before it is flattened, for a caller that adds its own glow
+    /// first and flattens the whole.
+    func bookFinish(corner: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
         return clipShape(shape)
             .overlay { GlassRim(shape: shape, width: corner >= 10 ? 1 : 0.75) }
             .background { shape.fill(.black).shadow(color: .black.opacity(0.45), radius: 6, y: 3) }
     }
 
-    /// A round photo's finish: the same glass rim on a circle.
+    /// A round photo's finish: the same glass rim on a circle, as one bitmap.
     func photoRim(width: CGFloat = 0.75) -> some View {
+        photoFinish(width: width).flattened()
+    }
+
+    /// `photoRim` before it is flattened.
+    func photoFinish(width: CGFloat) -> some View {
         clipShape(Circle())
             .overlay { GlassRim(shape: Circle(), width: width) }
     }
@@ -93,9 +106,13 @@ extension View {
         bookCover(corner: 4)
     }
 
-    /// A large cover or portrait: the same finish, rounder.
-    func goldFrame(gap: CGFloat = 4) -> some View {
-        bookCover(corner: 12)
+    /// Renders the view into one bitmap that is redrawn only when the view
+    /// changes. Scrolling then moves a single plain layer instead of having
+    /// the GPU redo the view's clips, blends, shadows and blurs on every
+    /// frame. `margin` leaves room round the view for a shadow, which the
+    /// bitmap would otherwise cut off at the view's edge.
+    func flattened(margin: CGFloat = 0) -> some View {
+        padding(margin).drawingGroup().padding(-margin)
     }
 }
 
@@ -189,6 +206,9 @@ struct BlurredCover: View {
                 .saturation(1.5)
                 .frame(width: geo.size.width, height: geo.size.height)
                 .clipped()
+                // Blurred once into a bitmap, not by the GPU on every frame
+                // the page scrolls or the record turns over it.
+                .drawingGroup()
         }
         .background(color)
         .allowsHitTesting(false)
@@ -197,7 +217,8 @@ struct BlurredCover: View {
 }
 
 /// How far a page is scrolled. Observable on its own so the scroll's every
-/// frame redraws the glow alone, not the page.
+/// frame redraws only the views that read it (the glow's offset, the bar's
+/// title), never the page.
 @Observable
 final class PageScroll {
     var y: CGFloat = 0
@@ -217,17 +238,48 @@ struct ScrollingGlow: View {
         GeometryReader { geo in
             BlurredCover(url: url, color: color)
                 .overlay { Color.black.opacity(0.3) }
+                // Fades into the stage: the same as masking it over the
+                // stage behind, without an offscreen mask on every frame.
+                .overlay {
+                    LinearGradient(stops: [.init(color: Palette.background.opacity(0), location: 0),
+                                           .init(color: Palette.background.opacity(0), location: 0.45),
+                                           .init(color: Palette.background, location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
+                }
                 .frame(height: geo.size.height * reach + geo.safeAreaInsets.top)
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0),
-                                             .init(color: .black, location: 0.45),
-                                             .init(color: .clear, location: 1)],
-                                     startPoint: .top, endPoint: .bottom))
                 .frame(maxHeight: .infinity, alignment: .top)
                 .ignoresSafeArea(edges: .top)
         }
         // Pulled down past the top, it stays put rather than leave a gap.
-        .offset(y: -max(scroll.y, 0))
+        .modifier(ScrollRide(scroll: scroll))
         .background(Palette.background.ignoresSafeArea())
+    }
+
+    /// Reads the scroll on its own, so each frame of it moves the glow
+    /// without rebuilding it.
+    private struct ScrollRide: ViewModifier {
+        let scroll: PageScroll
+
+        func body(content: Content) -> some View {
+            content.offset(y: -max(scroll.y, 0))
+        }
+    }
+}
+
+/// A page's title in the bar, shown only once the page's own title (in its
+/// head) has scrolled under the bar. Reads the scroll itself, so the page
+/// isn't rebuilt on every frame of it.
+struct ScrollRevealedTitle: View {
+    let title: String
+    let scroll: PageScroll
+    /// How far the page scrolls before the title shows.
+    let after: CGFloat
+
+    var body: some View {
+        let shown = scroll.y > after
+        ClassicTitle(title)
+            .opacity(shown ? 1 : 0)
+            .animation(.easeOut(duration: 0.2), value: shown)
     }
 }
 

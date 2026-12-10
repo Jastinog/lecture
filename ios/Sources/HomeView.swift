@@ -296,8 +296,9 @@ struct ContinueCard: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top, spacing: 16) {
                 CoverImage(url: coverURL, width: 96, corner: 10)
-                    .bookCover(corner: 10)
+                    .bookFinish(corner: 10)
                     .shadow(color: tint.color.opacity(0.6), radius: 18, y: 8)
+                    .flattened(margin: 44)
                 VStack(alignment: .leading, spacing: 5) {
                     Text((current ? String(localized: "Now Playing") : String(localized: "Continue")).uppercased())
                         .font(.app(.caption, weight: .heavy))
@@ -349,6 +350,9 @@ struct ContinueCard: View {
                 .overlay { Color.black.opacity(0.35) }
                 .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
                 .overlay { GlassRim(shape: RoundedRectangle(cornerRadius: 26, style: .continuous)) }
+                // One bitmap, so Home scrolls the card without re-blurring
+                // and re-clipping it on every frame.
+                .flattened()
         }
         .contentShape(Rectangle())
         .onTapGesture(perform: open)

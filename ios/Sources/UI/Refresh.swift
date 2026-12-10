@@ -48,7 +48,13 @@ private struct ClassicRefresh: ViewModifier {
             .onScrollGeometryChange(for: Place.self) { geometry in
                 Place(inset: geometry.contentInsets.top, top: -geometry.contentOffset.y)
             } action: { _, place in
-                self.place = place
+                // Kept only while the list is pulled down past its top (or on
+                // its way back), so ordinary scrolling, which never shows the
+                // spinner, doesn't redraw this on every frame.
+                if place.top > place.inset - band || self.place.top > self.place.inset - band
+                    || place.inset != self.place.inset {
+                    self.place = place
+                }
                 let pull = place.top - place.inset
                 if pull < 2 { armed = true }
                 if armed, !refreshing, pull >= trigger { start() }

@@ -710,6 +710,7 @@ struct MiniPlayerBar: View {
                             GlassRim(shape: RoundedRectangle(cornerRadius: inline ? 13 : 8, style: .continuous),
                                      width: 0.75)
                         }
+                        .flattened()
                     VStack(alignment: .leading, spacing: 0) {
                         Text(player.currentLecture?.displayTitle(at: player.currentIndex) ?? player.topic?.title ?? "")
                             .font(.app(.subheadline, weight: .semibold))

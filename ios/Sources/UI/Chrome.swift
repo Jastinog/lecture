@@ -42,7 +42,6 @@ extension View {
 /// A back chevron for screens that draw their own bar (the player).
 struct BackBarButton: View {
     let title: String
-    var black = false
     let action: () -> Void
 
     var body: some View {
@@ -279,8 +278,6 @@ struct PlainSectionHeader: View {
             .textCase(nil)
     }
 }
-
-typealias ListHeader = PlainSectionHeader
 
 /// A word at the right end of a section title ("Clear", "All"). Overlay it
 /// on a `PlainSectionHeader`.
@@ -779,18 +776,6 @@ struct LoadFailedState: View {
 
 // MARK: - Table rows
 
-private struct RowHighlightedKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
-extension EnvironmentValues {
-    /// True while the enclosing table row is selected (blue): its text turns white.
-    var rowHighlighted: Bool {
-        get { self[RowHighlightedKey.self] }
-        set { self[RowHighlightedKey.self] = newValue }
-    }
-}
-
 /// A row's stripe in a list ruled as Music's: its place, for the alternating
 /// greys, and whether a numbered column is ruled off.
 struct RowStripe: Equatable {
@@ -874,7 +859,6 @@ struct ClassicRowStyle: ButtonStyle {
             }
         }
         .foregroundStyle(Palette.text)
-        .environment(\.rowHighlighted, on)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
         .onChange(of: configuration.isPressed) { _, isPressed in pressed?.wrappedValue = isPressed }
@@ -1017,18 +1001,10 @@ struct RowButton<Label: View>: View {
 }
 
 extension View {
-    /// Text colour that turns white in a selected row.
+    /// A row's text colour. (Kept as a seam: it once turned white in a
+    /// selected row.)
     func rowForeground(_ color: Color) -> some View {
-        modifier(RowForeground(color: color))
-    }
-}
-
-private struct RowForeground: ViewModifier {
-    let color: Color
-    @Environment(\.rowHighlighted) private var highlighted
-
-    func body(content: Content) -> some View {
-        content.foregroundStyle(color)
+        foregroundStyle(color)
     }
 }
 
