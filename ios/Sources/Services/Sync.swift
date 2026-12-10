@@ -124,12 +124,21 @@ final class SyncEngine {
     func syncInBackground() {
         let app = UIApplication.shared
         var task = UIBackgroundTaskIdentifier.invalid
-        task = app.beginBackgroundTask(withName: "Sync") { app.endBackgroundTask(task) }
+        // Ended once: by the sync finishing or by the time running out.
+        func end() {
+            guard task != .invalid else { return }
+            app.endBackgroundTask(task)
+            task = .invalid
+        }
+        task = app.beginBackgroundTask(withName: "Sync") { end() }
         scheduled?.cancel()
         scheduled = nil
         Task {
             await run()
-            app.endBackgroundTask(task)
+            // A pass already under way runs this one after it: hold the
+            // time until it's done (the expiry handler still bounds it).
+            while running { try? await Task.sleep(for: .milliseconds(200)) }
+            end()
         }
     }
 
@@ -324,5 +333,7 @@ final class SyncEngine {
         ListeningLog.shared.apply(days)
     }
 
+    /// Saved on every change (twice every few seconds while playing), and the
+    /// outbox grows while offline: encoded off the main thread.
     private func persist() { Store.save(state, version: version, to: file) }
 }

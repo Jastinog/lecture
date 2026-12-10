@@ -89,6 +89,7 @@ final class VinylAmbience: ObservableObject {
     private var preview: AVAudioPlayer?
     private var previewEnd: Task<Void, Never>?
     private var playing: AnyCancellable?
+    private var mediaReset: NSObjectProtocol?
     /// The lecture is actually sounding: playing, not waiting for audio.
     private var lectureAudible = false
     /// The needle lands only when the lecture starts after a pause, not when
@@ -111,6 +112,19 @@ final class VinylAmbience: ObservableObject {
                     self.update()
                 }
             }
+        // The media server restarted: these players are dead; make new ones.
+        mediaReset = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.previewEnd?.cancel()
+                self.loop = nil
+                self.needle = nil
+                self.preview = nil
+                self.update()
+            }
+        }
     }
 
     /// Keeps the volume once the slider is let go, not on every step of it.

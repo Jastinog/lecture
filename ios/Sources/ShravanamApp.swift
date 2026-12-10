@@ -123,7 +123,10 @@ struct RootView: View {
             #endif
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
-                case .active: SyncEngine.shared.sync()
+                case .active:
+                    // A launch before first unlock had no keychain: register now.
+                    Account.shared.start()
+                    SyncEngine.shared.sync()
                 case .background: SyncEngine.shared.syncInBackground()
                 default: break
                 }
@@ -209,7 +212,7 @@ private enum DebugLaunch {
         let parts = open.split(separator: ":").map(String.init)
         let id = parts.count > 1 ? Int(parts[1]) : nil
         try? await Task.sleep(for: .milliseconds(600))
-        switch parts[0] {
+        switch parts.first {
         case "topic":
             if let id, let page = try? await TopicCache.shared.resolve(id) { router.push(page.detail) }
         case "lecturer":

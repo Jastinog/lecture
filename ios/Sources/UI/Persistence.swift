@@ -18,11 +18,12 @@ enum Store {
         var data: T
     }
 
-    private static var dir: URL {
+    /// Created once, on first use.
+    private static let dir: URL = {
         let d = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
         return d
-    }
+    }()
 
     static func fileURL(_ name: String) -> URL { dir.appendingPathComponent(name) }
 
@@ -88,13 +89,17 @@ enum Store {
         init(from decoder: Decoder) throws { value = try? E(from: decoder) }
     }
 
-    /// Encodes now and writes in the background, in order, so playback's
-    /// periodic saves never stall the main thread on the disk.
+    /// Encodes and writes in the background, in order, so playback's periodic
+    /// saves (the listening log grows for two years) never stall the main
+    /// thread. Stored values are value types: the copy taken here is the one
+    /// written, whatever the caller changes next.
     static func save<T: Codable>(_ value: T, version: Int, to name: String) {
-        let env = Versioned(schemaVersion: version, data: value)
-        guard let data = try? JSONEncoder().encode(env) else { return }
         let url = fileURL(name)
-        writes.async { try? data.write(to: url, options: .atomic) }
+        writes.async {
+            let env = Versioned(schemaVersion: version, data: value)
+            guard let data = try? JSONEncoder().encode(env) else { return }
+            try? data.write(to: url, options: .atomic)
+        }
     }
 
     /// Deletes the file, after any save still on its way.

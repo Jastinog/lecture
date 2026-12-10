@@ -25,6 +25,9 @@ final class Account {
 
     private var credentials: Credentials?
     private var registering: Task<Void, Never>?
+    /// When the last token came: one turned down at once (a server
+    /// misconfigured) mustn't set off a stream of registrations.
+    private var registeredAt: ContinuousClock.Instant?
     /// The credentials, readable off the main actor by `RemoteLibrary`.
     private nonisolated let current = OSAllocatedUnfairLock<Credentials?>(initialState: nil)
 
@@ -57,11 +60,15 @@ final class Account {
 
     private func register() async {
         var delay: Duration = .seconds(2)
+        if let registeredAt, registeredAt.duration(to: .now) < .seconds(60) {
+            try? await Task.sleep(for: .seconds(60))
+        }
         while let credentials, credentials.token == nil, !Task.isCancelled {
             do {
                 let token = try await API.library.register(
                     listener: credentials.id, platform: "ios", appVersion: Self.appVersion)
                 save(Credentials(id: credentials.id, token: token))
+                registeredAt = .now
                 SyncEngine.shared.sync()
                 return
             } catch APIError.http(status: 409) {
@@ -73,6 +80,10 @@ final class Account {
                     SyncEngine.shared.sync()
                 } else {
                     save(Credentials(id: UUID(), token: nil))
+                    // Not straight back: a server answering 409 to every id
+                    // would otherwise be asked without a pause.
+                    try? await Task.sleep(for: delay)
+                    delay = min(delay * 2, Self.maxRetryDelay)
                 }
             } catch {
                 Self.log.error("Couldn't register: \(String(describing: error), privacy: .public)")

@@ -92,8 +92,7 @@ enum ProgressStore {
     static func remove(topicID: Int) {
         var all = load()
         guard all.removeValue(forKey: String(topicID)) != nil else { return }
-        cache = all
-        Store.save(all, version: version, to: file)
+        write(all)
         SyncEngine.shared.remove([topicID], in: \.progress, as: ProgressRecord.init(removing:at:))
     }
 
@@ -102,8 +101,7 @@ enum ProgressStore {
     static func removeAll() {
         SyncEngine.shared.remove(load().keys.compactMap { Int($0) }, in: \.progress,
                                  as: ProgressRecord.init(removing:at:))
-        cache = [:]
-        Store.save([String: Entry](), version: version, to: file)
+        write([:])
     }
 
     @MainActor
@@ -1151,24 +1149,32 @@ final class AudioPlayer: ObservableObject {
         if let failObserver { center.removeObserver(failObserver) }
         endObserver = center.addObserver(
             forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in self?.handleTrackEnd() }
+        ) { [weak self, weak item] _ in
+            MainActor.assumeIsolated {
+                // Only the item playing: a late note from one replaced since
+                // would skip the chapter just started.
+                guard let self, let item, item === self.player?.currentItem else { return }
+                self.handleTrackEnd()
+            }
         }
         // A stream that dies mid-chapter (network lost for good) — surface it
         // instead of leaving a frozen progress bar behind an endless spinner.
         failObserver = center.addObserver(
             forName: .AVPlayerItemFailedToPlayToEndTime, object: item, queue: .main
-        ) { [weak self] note in
+        ) { [weak self, weak item] note in
             let message = (note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? Error)?
                 .localizedDescription
-            Task { @MainActor in self?.fail(message) }
+            MainActor.assumeIsolated {
+                guard let self, let item, item === self.player?.currentItem else { return }
+                self.fail(message)
+            }
         }
     }
 
     /// Puts the player into the visible error state.
     private func fail(_ message: String?) {
         pendingResumeTime = nil
-        isSeeking = false
+        cancelSeeks()   // a seek still landing mustn't move the failed spot
         player?.pause()
         isPlaying = false
         isBuffering = false

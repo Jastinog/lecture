@@ -119,6 +119,9 @@ final class ListeningLog: ObservableObject {
     func commit() {
         guard !pending.isEmpty else { return }
         SyncEngine.shared.heard(pending.flatMap { day, heard in heard.values.map { (day, $0) } })
+        // Built aside and published once: each change to `days` re-derives
+        // `lectures` and redraws the views showing it.
+        var days = self.days
         for (day, heard) in pending {
             var entries = days[day] ?? []
             for entry in heard.values {
@@ -137,14 +140,15 @@ final class ListeningLog: ObservableObject {
         if days.count > maxDays {
             for day in days.keys.sorted().prefix(days.count - maxDays) { days[day] = nil }
         }
-        Store.save(days, version: version, to: file)
+        self.days = days
+        persist()
     }
 
     func clear() {
         SyncEngine.shared.listeningCleared(days.flatMap { day, entries in entries.map { (day, $0) } })
         pending = [:]
         days = [:]
-        Store.save(days, version: version, to: file)
+        persist()
     }
 
     /// A lecture's total on a day from the listener's other devices; nil
@@ -165,7 +169,7 @@ final class ListeningLog: ObservableObject {
             if let entry = change.entry { entries.append(entry) }
             days[change.day] = entries.isEmpty ? nil : entries.sorted { $0.lastHeard > $1.lastHeard }
         }
-        Store.save(days, version: version, to: file)
+        persist()
     }
 
     /// Forgets a lecture heard, every day it was, here and on the listener's
@@ -179,8 +183,12 @@ final class ListeningLog: ObservableObject {
             let rest = days[day]?.filter { $0.id != id } ?? []
             days[day] = rest.isEmpty ? nil : rest
         }
-        Store.save(days, version: version, to: file)
+        persist()
     }
+
+    /// The log grows for two years and is saved with every progress save
+    /// (every few seconds while playing): encoded off the main thread.
+    private func persist() { Store.save(days, version: version, to: file) }
 
     private static func latest(in days: [String: [ListeningEntry]]) -> [ListeningEntry] {
         var latest: [String: ListeningEntry] = [:]
@@ -221,3 +229,4 @@ final class ListeningLog: ObservableObject {
         return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
     }
 }
+

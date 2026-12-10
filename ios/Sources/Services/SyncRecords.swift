@@ -308,11 +308,6 @@ struct SyncChanges: Codable {
     var languages: [LanguageRecord] = []
     var settings: [SettingRecord] = []
     var listening: [ListeningRecord] = []
-
-    var count: Int {
-        progress.count + history.count + bookmarks.count + shelf.count + rates.count
-            + pins.count + languages.count + settings.count + listening.count
-    }
 }
 
 /// `POST sync/`: the changes made here, and the cursor of the last answer.

@@ -83,11 +83,6 @@ enum PlaybackMath {
         let before = durations.prefix(index).reduce(0, +)
         return min(max((before + time) / total, 0), 1)
     }
-
-    /// Real time `left` seconds of audio take at `rate`.
-    static func remaining(_ left: Double, rate: Float) -> Double {
-        max(left, 0) / Double(max(rate, 0.1))
-    }
 }
 
 /// Playback speed rules: range, 0.05 grid, per-topic overrides over a default.
@@ -166,7 +161,11 @@ private let byteFormatter: ByteCountFormatter = {
 }()
 
 /// "34%".
-func formatPercent(_ fraction: Double) -> String { "\(Int((fraction * 100).rounded()))%" }
+func formatPercent(_ fraction: Double) -> String {
+    // `Int(_:)` traps on NaN or infinity.
+    guard fraction.isFinite else { return "0%" }
+    return "\(Int((min(max(fraction, 0), 1) * 100).rounded()))%"
+}
 
 
 /// Human-readable length for remaining-time labels: "6 h 20 min", "45 min",
