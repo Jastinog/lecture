@@ -8,31 +8,23 @@ import UIKit
 
 // MARK: - Navigation bar (UIKit appearance)
 
-/// Dark bars with warm off-white titles, installed app-wide. At rest the bar is
-/// clear, so a page's glow runs up under it; once content scrolls under it, it
-/// turns into the stage colour, frosted. Call once at launch.
+/// The system's bars with warm off-white titles, installed app-wide. The bar
+/// stays clear, so a page's glow runs up under it, and iOS's own scroll-edge
+/// effect keeps the title readable over rows. Call once at launch.
 enum ClassicAppearance {
     static func apply() {
         let text = UIColor(Palette.text)
-        func styled(_ appearance: UINavigationBarAppearance) -> UINavigationBarAppearance {
-            appearance.titleTextAttributes = [.foregroundColor: text,
-                                              .font: UIFont.systemFont(ofSize: 17, weight: .semibold)]
-            appearance.largeTitleTextAttributes = [.foregroundColor: text,
-                                                   .font: UIFont.systemFont(ofSize: 32, weight: .heavy)]
-            return appearance
-        }
-        let clear = UINavigationBarAppearance()
-        clear.configureWithTransparentBackground()
-        let scrolled = UINavigationBarAppearance()
-        scrolled.configureWithDefaultBackground()
-        scrolled.backgroundEffect = UIBlurEffect(style: .systemChromeMaterialDark)
-        scrolled.backgroundColor = UIColor(Palette.background).withAlphaComponent(0.82)
-        scrolled.shadowColor = UIColor.white.withAlphaComponent(0.06)
+        let appearance = UINavigationBarAppearance()
+        appearance.configureWithTransparentBackground()
+        appearance.titleTextAttributes = [.foregroundColor: text,
+                                          .font: UIFont.systemFont(ofSize: 17, weight: .semibold)]
+        appearance.largeTitleTextAttributes = [.foregroundColor: text,
+                                               .font: UIFont.systemFont(ofSize: 32, weight: .heavy)]
         let bar = UINavigationBar.appearance()
-        bar.standardAppearance = styled(scrolled)
-        bar.compactAppearance = styled(scrolled.copy())
-        bar.scrollEdgeAppearance = styled(clear)
-        bar.compactScrollEdgeAppearance = styled(clear.copy())
+        bar.standardAppearance = appearance
+        bar.compactAppearance = appearance
+        bar.scrollEdgeAppearance = appearance
+        bar.compactScrollEdgeAppearance = appearance
         bar.tintColor = text
     }
 }
@@ -344,47 +336,6 @@ struct ValueRow: View {
             Spacer(minLength: 8)
             Text(value).font(.groupedValue).foregroundStyle(Palette.secondaryText).lineLimit(1)
         }
-    }
-}
-
-// MARK: - Tab bar
-
-/// The tab bar: five glyphs on the stage, the selected one lit in warm white
-/// and filled. Tapping the selected tab again pops it to its root.
-struct ClassicTabBar: View {
-    @Binding var selection: SidebarTab
-    var reselect: (SidebarTab) -> Void
-
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(SidebarTab.allCases) { tab in
-                let on = selection == tab
-                Button {
-                    if on { reselect(tab) } else { selection = tab }
-                } label: {
-                    VStack(spacing: 3) {
-                        Image(systemName: tab.symbol)
-                            .font(.ui(20, weight: on ? .semibold : .regular))
-                            .symbolVariant(on ? .fill : .none)
-                            .frame(height: 26)
-                        Text(tab.title)
-                            .font(.ui(10, weight: .semibold))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                    .foregroundStyle(on ? Palette.text : Palette.secondaryText.opacity(0.8))
-                    .frame(maxWidth: .infinity, minHeight: 49)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(tab.title)
-                .accessibilityAddTraits(on ? .isSelected : [])
-            }
-        }
-        .padding(.horizontal, 6)
-        .padding(.top, 4)
-        .frame(height: 52, alignment: .top)
-        .background(Palette.background.ignoresSafeArea(edges: .bottom))
     }
 }
 

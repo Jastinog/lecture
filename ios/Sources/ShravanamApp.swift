@@ -9,7 +9,6 @@ struct ShravanamApp: App {
         // Roomier URL cache so covers seen before still show offline.
         URLCache.shared = URLCache(memoryCapacity: 32 << 20, diskCapacity: 300 << 20)
         ClassicAppearance.apply()
-        ClassicTransitions.install()
     }
 
     var body: some Scene {
@@ -63,13 +62,13 @@ enum SidebarTab: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The tab's glyph (SF Symbols; filled when selected).
+    /// The tab's glyph (SF Symbols; the tab bar fills the selected one).
     var symbol: String {
         switch self {
         case .home:      return "house"
         case .lecturers: return "person.2"
         case .downloads: return "arrow.down.circle"
-        case .history:   return "clock"
+        case .history:   return "clock.arrow.circlepath"
         case .settings:  return "gearshape"
         }
     }
@@ -89,6 +88,7 @@ enum SidebarTab: String, CaseIterable, Identifiable {
 struct RootView: View {
     @StateObject private var player = AudioPlayer.shared
     @State private var selection: SidebarTab = .home
+    @ObservedObject private var visibility = TabBarVisibility.shared
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -142,56 +142,28 @@ struct RootView: View {
     }
 }
 
-// MARK: - iOS shell (classic tab bar)
+// MARK: - Tab bar
 
 extension RootView {
-    /// Every section's stack stays mounted (only the selected one is visible), so
-    /// switching tabs keeps scroll positions and open pages, like a real tab bar.
-    /// While a lecture is loaded, a mini player rides over the tab bar; a tap
-    /// on it pushes the player. The keyboard slides over the tab bar.
-    ///
-    /// The bar lies over the stacks, which keep clear of it through their safe
-    /// area (`TabBarTracker.barHeight`), so hiding it never resizes a screen; it slides
-    /// with the screen it belongs to (`TabBarTracker`).
+    /// The system tab bar (Liquid Glass), glyphs only. Every section's stack
+    /// stays mounted, so switching tabs keeps scroll positions and open pages;
+    /// tapping the selected tab again pops it to its root. While a lecture is
+    /// loaded, the mini player rides on the bar as its bottom accessory.
     var content: some View {
-        ZStack(alignment: .bottom) {
+        TabView(selection: $selection) {
             ForEach(SidebarTab.allCases) { tab in
-                let visible = selection == tab
-                rootStack(for: tab)
-                    .opacity(visible ? 1 : 0)
-                    .allowsHitTesting(visible)
-                    .accessibilityHidden(!visible)
-            }
-            TabBarOverlay(selection: $selection)
-        }
-        .ignoresSafeArea(.keyboard, edges: .bottom)
-    }
-}
-
-/// The tab bar where `TabBarTracker` puts it — the only view redrawn as it
-/// follows a screen frame by frame. The offline strip rides on it, clear of
-/// the player's controls.
-private struct TabBarOverlay: View {
-    @Binding var selection: SidebarTab
-    @ObservedObject private var tracker = TabBarTracker.shared
-    @EnvironmentObject private var player: AudioPlayer
-
-    var body: some View {
-        Group {
-            if !tracker.hidden {
-                VStack(spacing: 0) {
-                    OfflineBanner()
-                    if player.topic != nil {
-                        MiniPlayerBar { selection.router.push(NowPlayingRoute()) }
-                    }
-                    ClassicTabBar(selection: $selection) { $0.router.popToRoot() }
+                Tab(value: tab) {
+                    rootStack(for: tab)
+                        .safeAreaInset(edge: .bottom, spacing: 0) { OfflineBanner() }
+                } label: {
+                    Image(systemName: tab.symbol)
+                        .accessibilityLabel(tab.title)
                 }
-                .offset(x: tracker.offset)
             }
         }
-        // Screens keep clear of the mini player while it shows.
-        .onChange(of: player.topic != nil, initial: true) { _, shown in
-            tracker.setMiniPlayer(shown)
+        .tabBarMinimizeBehavior(.onScrollDown)
+        .tabViewBottomAccessory(isEnabled: player.topic != nil && visibility.showsAccessory) {
+            MiniPlayerBar { selection.router.push(NowPlayingRoute()) }
         }
     }
 }

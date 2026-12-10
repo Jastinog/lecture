@@ -66,7 +66,7 @@ struct PlayerRouteView: View {
         }
         .environmentObject(player)
         .classicBackButton()
-        .background(TabBarHider())
+        .hidesTabBar()
     }
 }
 
@@ -93,7 +93,7 @@ struct NowPlayingView: View {
             .toolbar(.hidden, for: .navigationBar)
             // The bar is hidden; this names the back button of the screens it pushes.
             .navigationTitle("Player")
-            .background(TabBarHider())
+            .hidesTabBar()
             .onChange(of: player.topic?.id) { showingChapters = false }
             .onChange(of: player.topic?.coverURL, initial: true) { _, url in tint.load(url) }
     }
@@ -689,27 +689,32 @@ struct SpeedView: View {
 
 // MARK: - Mini player
 
-/// The lecture in the player, floating over the tab bar on its own blurred
-/// cover: the cover, the lecture and "Topic · Lecturer", play/pause and a skip
-/// forward, and how far into the lecture as a hairline along its foot. A tap
-/// opens the player on the current tab.
+/// The lecture in the player, as the tab bar's own accessory (the system
+/// draws its glass): the cover, the lecture and "Topic · Lecturer", play/pause
+/// and a skip forward. When the bar is collapsed it sits inline beside it and
+/// keeps only the lecture and play/pause. A tap opens the player on the
+/// current tab.
 struct MiniPlayerBar: View {
     let open: () -> Void
     @EnvironmentObject private var player: AudioPlayer
-    @StateObject private var tint = CoverTint()
+    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+
+    private var inline: Bool { placement == .inline }
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Button(action: open) {
-                HStack(spacing: 12) {
-                    CoverImage(url: player.topic?.coverURL, size: 42, corner: 8)
-                    VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 10) {
+                    CoverImage(url: player.topic?.coverURL, size: inline ? 26 : 34, corner: inline ? 13 : 8)
+                    VStack(alignment: .leading, spacing: 0) {
                         Text(player.currentLecture?.displayTitle(at: player.currentIndex) ?? player.topic?.title ?? "")
-                            .font(.app(.subheadline, weight: .bold))
+                            .font(.app(.subheadline, weight: .semibold))
                             .foregroundStyle(Palette.text)
-                        Text(verbatim: subtitle)
-                            .font(.app(.caption))
-                            .foregroundStyle(Palette.text.opacity(0.7))
+                        if !inline {
+                            Text(verbatim: subtitle)
+                                .font(.app(.caption))
+                                .foregroundStyle(Palette.secondaryText)
+                        }
                     }
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -726,44 +731,29 @@ struct MiniPlayerBar: View {
                         ProgressView().tint(Palette.text)
                     } else {
                         Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                            .font(.ui(22))
+                            .font(.ui(19))
                             .contentTransition(.symbolEffect(.replace))
                     }
                 }
-                .frame(width: 44, height: 44)
+                .frame(width: 36, height: 36)
                 .contentShape(Rectangle())
             }
             .buttonStyle(PressStyle())
             .accessibilityLabel(player.isPlaying ? String(localized: "Pause") : String(localized: "Play"))
-            Button { player.skip(forward: true) } label: {
-                Image(systemName: skipGlyph)
-                    .font(.ui(20, weight: .medium))
-                    .frame(width: 40, height: 44)
-                    .contentShape(Rectangle())
+            if !inline {
+                Button { player.skip(forward: true) } label: {
+                    Image(systemName: skipGlyph)
+                        .font(.ui(17, weight: .medium))
+                        .frame(width: 36, height: 36)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel(player.skipLabel(forward: true))
             }
-            .buttonStyle(PressStyle())
-            .accessibilityLabel(player.skipLabel(forward: true))
         }
         .foregroundStyle(Palette.text)
-        .padding(.leading, 8)
-        .padding(.trailing, 6)
-        .frame(height: 60)
-        .background {
-            BlurredCover(url: player.topic?.coverURL, color: tint.color.mix(with: Palette.surface, by: 0.45),
-                         radius: 30)
-                .overlay { Color.black.opacity(0.35) }
-                .overlay(alignment: .bottom) {
-                    MiniPlayerProgress(clock: player.clock)
-                        .padding(.horizontal, 16)
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .shadow(color: .black.opacity(0.4), radius: 12, y: 6)
-        }
-        .padding(.horizontal, 10)
-        .padding(.top, 6)
-        .padding(.bottom, 2)
-        .frame(height: TabBarTracker.miniPlayerHeight)
-        .onChange(of: player.topic?.coverURL, initial: true) { _, url in tint.load(url) }
+        .padding(.leading, inline ? 6 : 8)
+        .padding(.trailing, 8)
     }
 
     private var skipGlyph: String {
@@ -774,15 +764,5 @@ struct MiniPlayerBar: View {
     private var subtitle: String {
         [player.topic?.title, player.topic?.lecturer].compactMap { $0 }.filter { !$0.isEmpty }
             .joined(separator: " · ")
-    }
-}
-
-/// How far into the lecture, as a hairline, redrawn with the clock alone.
-private struct MiniPlayerProgress: View {
-    @ObservedObject var clock: PlaybackClock
-
-    var body: some View {
-        ClassicProgressBar(value: clock.fraction, height: 2, thickness: 2, fill: Palette.text.opacity(0.85))
-            .opacity(0.9)
     }
 }

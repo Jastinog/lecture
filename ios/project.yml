@@ -2,7 +2,7 @@ name: Shravanam
 options:
   bundleIdPrefix: com.personal
   deploymentTarget:
-    iOS: "26.0"
+    iOS: "26.1"
   createIntermediateGroups: true
 
 settings:
@@ -18,7 +18,7 @@ targets:
   Shravanam:
     type: application
     platform: iOS
-    deploymentTarget: "26.0"
+    deploymentTarget: "26.1"
     sources:
       - path: Sources
     settings:
@@ -55,13 +55,9 @@ targets:
           - ru
           - uk
         UILaunchScreen: {}
-        # The app draws its own flat bars; opt out of Liquid Glass so UIKit
-        # keeps the opaque bars the appearance proxies style.
-        UIDesignRequiresCompatibility: true
-        # Status-bar text follows the theme: light on the storm-cloud bars,
-        # dark on the paper ones.
+        # Light status-bar text: the app is dark only.
         UIViewControllerBasedStatusBarAppearance: false
-        UIStatusBarStyle: UIStatusBarStyleDefault
+        UIStatusBarStyle: UIStatusBarStyleLightContent
         UIBackgroundModes:
           - audio
         UISupportedInterfaceOrientations:
