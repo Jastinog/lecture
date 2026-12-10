@@ -1,36 +1,27 @@
 import SwiftUI
 import UIKit
 
-// One face, one scale.
+// One face, Saga's way.
 //
-// Everything is set in SF Pro, the iPhone's own face, which reads best at
-// every size. Sizes come from a short scale — 11, 12, 13, 15, 17, 20, 22,
-// 28 — and weights are regular, medium or semibold, nothing heavier. The
-// helpers below snap whatever size or weight a call asks for onto that scale,
-// so two screens never set the same kind of text two ways.
+// Everything is set in SF Pro, the iPhone's own face. Titles are heavy and
+// tight, rows semibold over regular, captions small and grey. Sizes are free;
+// weights are whatever the call asks for.
 
 enum TypeScale {
-    static let steps: [CGFloat] = [11, 12, 13, 15, 17, 20, 22, 28]
+    /// Kept as a seam: sizes are no longer snapped to a scale.
+    static func snap(_ size: CGFloat) -> CGFloat { size }
 
-    /// The nearest step of the scale (the smaller on a tie).
-    static func snap(_ size: CGFloat) -> CGFloat {
-        steps.min { abs($0 - size) < abs($1 - size) || (abs($0 - size) == abs($1 - size) && $0 < $1) } ?? size
-    }
-
-    /// Regular, medium or semibold: bold and heavier read as semibold, light
-    /// and thinner as regular.
-    static func weight(_ weight: Font.Weight) -> Font.Weight {
-        switch weight {
-        case .bold, .heavy, .black, .semibold: return .semibold
-        case .medium: return .medium
-        default: return .regular
-        }
-    }
+    /// Kept as a seam: weights pass through.
+    static func weight(_ weight: Font.Weight) -> Font.Weight { weight }
 
     static func uiWeight(_ weight: Font.Weight) -> UIFont.Weight {
-        switch self.weight(weight) {
+        switch weight {
+        case .black: return .black
+        case .heavy: return .heavy
+        case .bold: return .bold
         case .semibold: return .semibold
         case .medium: return .medium
+        case .light: return .light
         default: return .regular
         }
     }
@@ -55,9 +46,8 @@ extension Font {
         .system(size: scaled(TypeScale.snap(size), style), weight: TypeScale.weight(weight))
     }
 
-    /// Titles: screen, page and lecture names. The same face as the rest,
-    /// semibold and from the top of the scale.
-    static func serif(_ size: CGFloat, weight: Font.Weight = .semibold,
+    /// Titles: screen, page and lecture names. Heavy and tight.
+    static func serif(_ size: CGFloat, weight: Font.Weight = .heavy,
                       relativeTo style: Font.TextStyle = .title2) -> Font {
         helvetica(size, weight: weight, relativeTo: style)
     }
@@ -67,18 +57,28 @@ extension Font {
         helvetica(size, weight: weight)
     }
 
+    /// The system face at a fixed point size, for chrome that mustn't grow.
+    static func ui(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        .system(size: size, weight: weight)
+    }
+
+    /// Big screen titles: heavy and tight.
+    static func display(_ size: CGFloat) -> Font {
+        .system(size: size, weight: .heavy)
+    }
+
     // Row type. Grouped rows use `groupedLabel` with `groupedValue` beside it;
     // media rows stack title, subtitle and detail.
-    static let rowLabel = app(.body, weight: .medium)
+    static let rowLabel = app(.body, weight: .semibold)
     static let groupedLabel = app(.body)
     static let groupedValue = app(.body)
-    static let rowTitle = app(.body, weight: .medium)
+    static let rowTitle = app(.callout, weight: .semibold)
     static let rowSubtitle = app(.subheadline)
     static let rowDetail = app(.footnote)
-    static let rowCaption = app(.footnote)
+    static let rowCaption = app(.caption)
 
-    /// The small capitals over a section: tracked wide (`.tracking(2)`).
-    static let label = helvetica(12, weight: .semibold)
+    /// The small capitals over a card or a group: tracked a little.
+    static let label = app(.caption, weight: .heavy)
 
     /// `size` as Dynamic Type scales `style` at the current text size.
     static func scaled(_ size: CGFloat, _ style: Font.TextStyle) -> CGFloat {
@@ -108,6 +108,6 @@ extension Font.TextStyle {
 extension UIFont {
     /// A title for UIKit (the navigation bar's), on the same scale.
     static func serif(_ size: CGFloat, weight: UIFont.Weight = .semibold) -> UIFont {
-        UIFont.systemFont(ofSize: TypeScale.snap(size), weight: weight == .bold ? .semibold : weight)
+        UIFont.systemFont(ofSize: size, weight: weight)
     }
 }

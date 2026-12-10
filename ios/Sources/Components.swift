@@ -43,11 +43,6 @@ extension Sequence where Element == URL {
 
 /// Topic cover. Covers are portrait by default to match the source site.
 struct CoverImage: View {
-    /// Contacts' empty photo, by theme.
-    private static let photoTop = Palette.rgb(0xEDEDED, dark: 0x4A4A4A)
-    private static let photoBottom = Palette.rgb(0xD5D5D5, dark: 0x383838)
-    private static let bust = Palette.rgb(0xA9A9A9, dark: 0x6E6E6E)
-
     /// Ordered best → fallback. The first is the display/cache identity.
     private let urls: [URL]
     var width: CGFloat
@@ -90,26 +85,23 @@ struct CoverImage: View {
             if let image {
                 Image(uiImage: image).resizable().aspectRatio(contentMode: .fill)
             } else if placeholder == .person {
-                // Contacts' empty photo: a grey bust on a lighter grey.
-                ZStack(alignment: .bottom) {
-                    LinearGradient(colors: [Self.photoTop, Self.photoBottom],
-                                   startPoint: .top, endPoint: .bottom)
+                ZStack {
+                    Palette.surfaceHigh
                     Image(systemName: "person.fill")
-                        .resizable()
-                        .scaledToFit()
-                        .foregroundStyle(Self.bust)
-                        .padding(.horizontal, width * 0.12)
-                        .offset(y: width * 0.08)
+                        .font(.system(size: width * 0.42))
+                        .foregroundStyle(Palette.secondaryText)
                 }
             } else {
                 ZStack {
-                    Color.gray.opacity(0.2)
-                    Image(systemName: "headphones").foregroundStyle(.secondary)
+                    Palette.surfaceHigh
+                    Image(systemName: "headphones")
+                        .font(.system(size: max(12, width * 0.22)))
+                        .foregroundStyle(Palette.secondaryText)
                 }
             }
         }
         .frame(width: width, height: height)
-        .clipShape(RoundedRectangle(cornerRadius: corner))
+        .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         // Fetch only when the URL changes. The cached image is read synchronously
         // in init (above), so a re-created view (e.g. the mini player rebuilding on a
         // lecture change) shows it immediately instead of flashing the placeholder.
@@ -313,8 +305,8 @@ struct OfflineBanner: View {
                 .foregroundStyle(Palette.secondaryText)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)
-                .background(Palette.panel)
-                .overlay(alignment: .top) { Palette.goldLine.frame(height: 1) }
+                .background(Palette.surface)
+                .overlay(alignment: .top) { Palette.separator.frame(height: 1) }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
@@ -323,12 +315,12 @@ struct OfflineBanner: View {
 /// Shared list-row geometry so covers and text columns line up across screens.
 enum RowMetrics {
     /// Every topic row's cover (catalog, search, lecturer pages, Home).
-    static let coverWidth: CGFloat = 72
+    static let coverWidth: CGFloat = 64
     /// A topic row with nothing taller than its cover: the pitch of the empty
     /// rows drawn under a list of topics.
     static var bookRowHeight: CGFloat { CoverAspect.height(forWidth: coverWidth) + 16 }
     /// Side margins of a plain-list row, which runs the full width (`plainRow`).
-    static let margin: CGFloat = 20
+    static let margin: CGFloat = 16
     /// A track list's number column at the default text size; it grows with
     /// Dynamic Type (`LectureNumber`, `ZebraRowBackground`).
     static let trackNumberWidth: CGFloat = 34
@@ -377,13 +369,12 @@ struct MediaRow<Detail: View>: View {
 /// hairline edge and a soft shadow, or a grey bust when there is none.
 struct PersonPhoto: View {
     let url: URL?
-    /// The photo's width; it stands portrait, on the covers' 3:4-ish ratio, so
-    /// a lecturer's photo can stand in for a topic's missing cover.
     var size: CGFloat = RowMetrics.avatarSize
 
+    /// Round, with a hairline rim that keeps a dark photo off the dark stage.
     var body: some View {
-        CoverImage(url: url, width: size, placeholder: .person)
-            .coverShadow()
+        CoverImage(url: url, size: size, corner: size / 2, placeholder: .person)
+            .overlay { Circle().strokeBorder(.white.opacity(0.08), lineWidth: 0.5) }
             .accessibilityHidden(true)
     }
 }
@@ -578,7 +569,7 @@ struct SpeakerGlyph: View {
             .resizable()
             .scaledToFit()
             .frame(height: height)
-            .rowForeground(Palette.selection)
+            .rowForeground(Palette.accent)
     }
 }
 
@@ -673,10 +664,10 @@ struct LanguageTag: View {
 
     var body: some View {
         Text(Language.tag(code))
-            .font(.helvetica(9, weight: .bold))
-            .padding(.horizontal, 3)
-            .padding(.vertical, 1)
-            .overlay { RoundedRectangle(cornerRadius: 2).strokeBorder(lineWidth: 1).opacity(0.5) }
+            .font(.ui(9, weight: .heavy))
+            .padding(.horizontal, 5)
+            .padding(.vertical, 2)
+            .background(Capsule().fill(.white.opacity(0.1)))
             .rowForeground(Palette.secondaryText)
             .fixedSize()
             .accessibilityLabel(Locale.current.localizedString(forLanguageCode: code) ?? code)
@@ -692,21 +683,19 @@ struct LanguagePicker: View {
     var body: some View {
         let options = [(code: String?.none, name: String(localized: "All"))]
             + languages.map { (code: Optional($0.code), name: $0.name) }
-        // Words in a row from the left edge, the chosen one in full ink over a
-        // short gold rule: a quiet filter, not a boxed control.
-        HStack(spacing: 22) {
+        // Chips in a row from the left edge, the chosen one lit in amber.
+        HStack(spacing: 6) {
             ForEach(options, id: \.code) { option in
                 let on = option.code == selection
                 Button { selection = option.code } label: {
                     Text(option.name)
-                        .font(.helvetica(15, weight: on ? .semibold : .regular))
-                        .foregroundStyle(on ? Palette.text : Palette.secondaryText)
+                        .font(.app(.subheadline, weight: .semibold))
+                        .foregroundStyle(on ? Palette.onAccent : Palette.text)
                         .lineLimit(1)
-                        .padding(.vertical, 8)
-                        .overlay(alignment: .bottom) {
-                            if on { Palette.accent.frame(height: 2) }
-                        }
-                        .contentShape(Rectangle())
+                        .padding(.horizontal, 12)
+                        .frame(height: 34)
+                        .background(Capsule().fill(on ? Palette.accent : .white.opacity(0.08)))
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? .isSelected : [])
@@ -914,24 +903,24 @@ struct OptionPickerView: View {
 /// tap opens it; a long press offers the shelf.
 struct TopicCard: View {
     let topic: Topic
-    var width: CGFloat = 124
+    var width: CGFloat = 120
     @EnvironmentObject private var router: NavRouter
 
     var body: some View {
         Button { router.push(topic) } label: {
-            VStack(alignment: .leading, spacing: 10) {
-                CoverImage(url: topic.coverURL, width: width - 8)
-                    .goldFrame(gap: 3)
-                VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 8) {
+                CoverImage(url: topic.coverURL, width: width, corner: 10)
+                    .bookCover(corner: 10)
+                VStack(alignment: .leading, spacing: 2) {
                     Text(topic.title)
-                        .font(.serif(18, relativeTo: .headline))
+                        .font(.app(.footnote, weight: .semibold))
                         .foregroundStyle(Palette.text)
                         // Two lines held even for a short title, so the counts
                         // under a shelf of cards run in one line.
                         .lineLimit(2, reservesSpace: true)
                         .multilineTextAlignment(.leading)
                     Text(topic.lecturesCount > 0 ? String(localized: "\(topic.lecturesCount) lectures") : topic.lecturer.name)
-                        .font(.rowCaption)
+                        .font(.app(.caption))
                         .foregroundStyle(Palette.secondaryText)
                         .lineLimit(1)
                 }
@@ -939,7 +928,7 @@ struct TopicCard: View {
             .frame(width: width, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in ShelfActions.show(for: topic) })
         .accessibilityAction(named: "Shelf") { ShelfActions.show(for: topic) }
     }

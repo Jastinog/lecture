@@ -174,7 +174,7 @@ private struct CalendarMonthGrid: View {
         return VStack(spacing: 0) {
             CalendarBanner(canStepForward: !thisMonth, step: step) {
                 Text(month.formatted(.dateTime.month(.wide).year()))
-                    .font(.serif(fixed: 20))
+                    .font(.app(.title3, weight: .heavy))
                     .bannerInk()
             }
             HStack(spacing: 0) {
@@ -188,7 +188,7 @@ private struct CalendarMonthGrid: View {
             .padding(.horizontal, 8)
             .frame(height: 24, alignment: .top)
         }
-        .background(Palette.cell)
+        .background(Palette.background)
     }
 
     private var grid: some View {
@@ -203,9 +203,8 @@ private struct CalendarMonthGrid: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
-        .background(Palette.cell)
-        .overlay(alignment: .top) { Palette.goldLine.frame(height: 1) }
-        .overlay(alignment: .bottom) { Palette.separator.frame(height: 1) }
+        .background(Palette.background)
+
     }
 
     private func tile(_ day: Date) -> some View {
@@ -217,9 +216,9 @@ private struct CalendarMonthGrid: View {
 
         return Button { pick(day) } label: {
             Text("\(calendar.component(.day, from: day))")
-                .font(.helvetica(18, weight: isSelected || isToday || heard ? .semibold : .regular).monospacedDigit())
-                // The ground's own colour on the gold tile: cream in light, storm in dark.
-                .foregroundStyle(isSelected ? Palette.cell
+                .font(.app(.body, weight: isSelected || isToday || heard ? .bold : .regular).monospacedDigit())
+                // Dark ink on the amber disc.
+                .foregroundStyle(isSelected ? Palette.onAccent
                                  : heard && inMonth ? Palette.accent
                                  : future || !inMonth ? Palette.secondaryText.opacity(0.5)
                                  : Palette.text)
@@ -239,13 +238,14 @@ private struct CalendarMonthGrid: View {
     @ViewBuilder
     private func background(isToday: Bool, isSelected: Bool, heard: Bool) -> some View {
         if isSelected {
-            RoundedRectangle(cornerRadius: 2).fill(Palette.accent)
+            Circle().fill(Palette.accent).aspectRatio(1, contentMode: .fit)
         } else {
-            // A day listened on is a faint gold tile; today is ruled in gold.
+            // A day listened on is a faint amber disc; today is ringed in amber.
             ZStack {
-                if heard { RoundedRectangle(cornerRadius: 2).fill(Palette.accent.opacity(0.14)) }
-                if isToday { RoundedRectangle(cornerRadius: 2).strokeBorder(Palette.accent, lineWidth: 1) }
+                if heard { Circle().fill(Palette.accent.opacity(0.16)) }
+                if isToday { Circle().strokeBorder(Palette.accent, lineWidth: 1.5) }
             }
+            .aspectRatio(1, contentMode: .fit)
         }
     }
 }

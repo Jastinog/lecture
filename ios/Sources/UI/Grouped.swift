@@ -1,18 +1,16 @@
 import SwiftUI
 
-// The grouped table, drawn here rather than borrowed from `List` (whose
-// sections can't carry a border, and whose rows don't know where they sit).
-// Each section is a panel 20pt in from the screen's sides, square-cornered
-// (2pt) and ruled in a gold hairline, with hairlines between rows, every row at
-// least 48pt. A selected row is tinted gold.
+// Grouped screens (settings, pickers): sections of rows on rounded dark panels,
+// drawn here rather than borrowed from `List` so free content (a hero, a big
+// button) can sit between panels on the same edges.
 
 enum GroupedMetrics {
     /// Panel to screen edge.
-    static let margin: CGFloat = 20
-    static let corner: CGFloat = 2
+    static let margin: CGFloat = 16
+    static let corner: CGFloat = 18
     /// Row content to panel edge.
     static let rowInset: CGFloat = 16
-    static let rowHeight: CGFloat = 48
+    static let rowHeight: CGFloat = 50
 }
 
 extension Palette {
@@ -34,9 +32,10 @@ struct GroupedList<Content: View>: View {
             // Grouped rows' type and controls, set once for the whole screen.
             .font(.groupedLabel)
             .toggleStyle(ClassicToggleStyle())
+            .tint(Palette.accent)
             .padding(.horizontal, GroupedMetrics.margin)
-            .padding(.top, 14)
-            .padding(.bottom, 10)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
         }
         .background(PinstripeBackground())
     }
@@ -82,7 +81,8 @@ struct GroupedSection<Content: View>: View {
                 ForEach(rows) { row in
                     GroupedCell { row }
                     if row.id != rows.last?.id {
-                        Rectangle().fill(Palette.groupedBorder).frame(height: 1)
+                        Rectangle().fill(Palette.groupedBorder).frame(height: 0.5)
+                            .padding(.leading, GroupedMetrics.rowInset)
                     }
                 }
             }
@@ -93,12 +93,10 @@ struct GroupedSection<Content: View>: View {
 
 extension View {
     /// A grouped section's panel around this content: the raised ground,
-    /// square-cornered, ruled in a gold hairline.
+    /// rounded.
     func groupedPanel() -> some View {
-        let shape = RoundedRectangle(cornerRadius: GroupedMetrics.corner)
-        return background(Palette.panel)
-            .clipShape(shape)
-            .overlay { shape.strokeBorder(Palette.goldLine, lineWidth: 1) }
+        background(Palette.surface)
+            .clipShape(RoundedRectangle(cornerRadius: GroupedMetrics.corner, style: .continuous))
     }
 }
 
@@ -112,7 +110,7 @@ private struct GroupedCell<Content: View>: View {
             .padding(.horizontal, GroupedMetrics.rowInset)
             .frame(maxWidth: .infinity, minHeight: GroupedMetrics.rowHeight, alignment: .leading)
             .backgroundPreferenceValue(RowSelectedKey.self) { on in
-                if on { Palette.accent.opacity(0.12) }
+                if on { Palette.surfaceHigh }
             }
     }
 }
@@ -144,17 +142,17 @@ struct GroupedActionRow: View {
     }
 }
 
-/// The big destructive button below a section: red words in a red-ruled box.
+/// The big destructive button below a section: red words on a rounded panel.
 struct ClassicDeleteButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        let red = Palette.rgb(0xB3382C, dark: 0xE5735F)
         configuration.label
-            .font(.helvetica(15, weight: .semibold))
-            .foregroundStyle(red)
+            .font(.app(.body, weight: .semibold))
+            .foregroundStyle(Palette.destructive)
             .frame(maxWidth: .infinity)
-            .frame(height: 48)
-            .background { RoundedRectangle(cornerRadius: 2).strokeBorder(red.opacity(0.5), lineWidth: 1) }
-            .opacity(configuration.isPressed ? 0.6 : 1)
+            .frame(height: 50)
+            .background(RoundedRectangle(cornerRadius: GroupedMetrics.corner, style: .continuous)
+                .fill(Palette.surface))
+            .opacity(configuration.isPressed ? 0.7 : 1)
             .contentShape(Rectangle())
     }
 }

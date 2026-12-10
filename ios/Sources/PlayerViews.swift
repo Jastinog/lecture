@@ -70,10 +70,10 @@ struct PlayerRouteView: View {
     }
 }
 
-/// The Now Playing screen: the cover in its gold frame on the storm cloud,
-/// the lecture's title in the serif, the scrubber, the transport around the
-/// saffron play key, and one row of tools — speed, sleep timer, bookmark and
-/// where the sound goes.
+/// The Now Playing screen: a turntable on the topic's blurred cover, the
+/// lecture's title heavy under it, the scrubber, the transport around the
+/// white play disc, and one row of tools — speed, sleep timer, the record's
+/// noise and where the sound goes.
 ///
 /// It's pushed onto the tab's stack like any page; the list button turns the
 /// cover to the topic's lectures and bookmarks.
@@ -85,18 +85,17 @@ struct NowPlayingView: View {
     @State private var bookmarkAdded = false
     /// The cover turned over to the lectures and bookmarks.
     @State private var showingChapters = false
-    /// The previous screen's title, for the back button.
-    @State private var backTitle = String(localized: "Back")
     @EnvironmentObject private var router: NavRouter
+    @StateObject private var tint = CoverTint()
 
     var body: some View {
         main
             .toolbar(.hidden, for: .navigationBar)
             // The bar is hidden; this names the back button of the screens it pushes.
             .navigationTitle("Player")
-            .background(PreviousTitleReader { backTitle = $0.isEmpty ? String(localized: "Back") : $0 })
             .background(TabBarHider())
             .onChange(of: player.topic?.id) { showingChapters = false }
+            .onChange(of: player.topic?.coverURL, initial: true) { _, url in tint.load(url) }
     }
 
     private var main: some View {
@@ -111,7 +110,7 @@ struct NowPlayingView: View {
                 artwork
                     .transition(.opacity)
                 titleBlock
-                    .padding(.top, 22)
+                    .padding(.top, 18)
                     .padding(.horizontal, 24)
             }
             PlayerScrubber(clock: player.clock, chapterKey: chapterKey, seek: player.seek)
@@ -121,15 +120,25 @@ struct NowPlayingView: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 6)
             toolsRow
-                .padding(.horizontal, 20)
-                .padding(.top, 14)
+                .padding(.horizontal, 24)
+                .padding(.top, 12)
                 .padding(.bottom, 8)
         }
         // The stack keeps room for the tab bar even here; take it back and
         // keep clear of the home indicator only.
         .padding(.bottom, Self.homeIndicator)
         .ignoresSafeArea(.container, edges: .bottom)
-        .background(PinstripeBackground())
+        .background {
+            CoverBlur(url: player.topic?.coverURL, color: tint.color)
+                // A pale cover blurs to a pale sky; shade the top so the
+                // header and the status bar stay readable on it.
+                .overlay(alignment: .top) {
+                    LinearGradient(colors: [.black.opacity(0.35), .clear], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 220)
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
+                }
+        }
     }
 
     /// The window's own bottom inset (the home indicator).
@@ -144,47 +153,45 @@ struct NowPlayingView: View {
 
     // MARK: Header
 
-    /// Back on the left, the list on the right, and what's playing — the
-    /// topic, the lecture's place in it — in small capitals between them.
+    /// Down on the left, the list on the right, and where in the topic the
+    /// lecture is — in small capitals over the topic — between them.
     private var header: some View {
         HStack {
-            BackBarButton(title: backTitle, action: onClose)
-                .frame(maxWidth: Self.barSide, alignment: .leading)
-            Spacer(minLength: 0)
+            BackBarButton(title: String(localized: "Back"), action: onClose)
+                .accessibilityLabel("Close Player")
+            Spacer(minLength: 8)
+            VStack(spacing: 2) {
+                HStack(spacing: 5) {
+                    if player.isBuffering {
+                        ProgressView().controlSize(.mini).tint(Palette.text)
+                    } else if player.isPlaying {
+                        EqualizerBars(isPlaying: true, color: Palette.text.opacity(0.7))
+                            .scaleEffect(0.7).frame(width: 12, height: 11)
+                    }
+                    Text(statusText.uppercased())
+                        .contentTransition(.identity)
+                }
+                .font(.app(.caption, weight: .bold))
+                .tracking(0.8)
+                .foregroundStyle(Palette.text.opacity(0.7))
+                Text(player.topic?.title ?? "")
+                    .font(.app(.subheadline, weight: .semibold))
+                    .foregroundStyle(Palette.text)
+            }
+            .lineLimit(1)
+            Spacer(minLength: 8)
             Button {
                 withAnimation(.easeInOut(duration: 0.3)) { showingChapters.toggle() }
             } label: {
-                Image(systemName: showingChapters ? "photo" : "list.bullet")
-                    .barGlyph()
+                Image(systemName: showingChapters ? "record.circle" : "list.bullet")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(CircleButtonStyle(size: 44))
             // Enabled even for a one-lecture topic: the list also holds its bookmarks.
             .disabled(player.topic == nil)
-            .accessibilityLabel(showingChapters ? "Artwork" : "Lectures and Bookmarks")
+            .accessibilityLabel(showingChapters ? "Turntable" : "Lectures and Bookmarks")
         }
-        .overlay {
-            VStack(spacing: 2) {
-                Text((player.topic?.title ?? "").uppercased())
-                    .font(.label)
-                    .tracking(1.5)
-                    .foregroundStyle(Palette.secondaryText)
-                HStack(spacing: 5) {
-                    if player.isBuffering {
-                        ProgressView().controlSize(.mini).tint(Palette.accent)
-                    } else if player.isPlaying {
-                        EqualizerBars(isPlaying: true).scaleEffect(0.7).frame(width: 12, height: 11)
-                    }
-                    Text(statusText)
-                        .contentTransition(.identity)
-                }
-                .font(.helvetica(12, weight: .medium))
-                .foregroundStyle(Palette.accent)
-            }
-            .lineLimit(1)
-            .padding(.horizontal, Self.barSide + 4)
-        }
-        .padding(.horizontal, 12)
-        .frame(height: 48)
+        .padding(.horizontal, 24)
+        .padding(.top, 8)
     }
 
     /// Room kept for the bar's buttons either side of the centred title.
@@ -207,7 +214,7 @@ struct NowPlayingView: View {
             // still fits on its right.
             let diameter = min((geo.size.width - 24) / (2 * Turntable.halfReach),
                                geo.size.height / Turntable.height) * 2
-            Turntable(glow: Palette.accent, diameter: diameter,
+            Turntable(cover: player.topic?.coverURL, glow: tint.color, diameter: diameter,
                       isPlaying: player.isPlaying, clock: player.clock,
                       seek: player.seek, togglePlay: player.togglePlayPause)
                 .offset(x: Turntable.centreShift * diameter / 2)
@@ -217,32 +224,39 @@ struct NowPlayingView: View {
         .padding(.top, 8)
     }
 
-    /// The lecture's title in the serif, the lecturer under it, and the
-    /// year and place on a line of their own, so neither is cut off.
+    /// The lecture's title, heavy, the lecturer under it and the year and
+    /// place on a line of their own; the bookmark key beside them.
     private var titleBlock: some View {
-        VStack(spacing: 4) {
-            Text(player.currentLecture?.displayTitle(at: player.currentIndex) ?? "")
-                .font(.serif(22, relativeTo: .title2))
-                .foregroundStyle(Palette.text)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
-                .padding(.bottom, 2)
-            if let lecturer = player.topic?.lecturer, !lecturer.isEmpty {
-                Text(lecturer)
-                    .font(.app(.subheadline))
-                    .foregroundStyle(Palette.detailText)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
+        HStack(alignment: .bottom, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(player.currentLecture?.displayTitle(at: player.currentIndex) ?? "")
+                    .font(.app(.title2, weight: .heavy))
+                    .foregroundStyle(Palette.text)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                if let lecturer = player.topic?.lecturer, !lecturer.isEmpty {
+                    Text(lecturer)
+                        .font(.app(.body))
+                        .foregroundStyle(Palette.text.opacity(0.7))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
+                if !lectureFacts.isEmpty {
+                    Text(lectureFacts)
+                        .font(.app(.footnote, weight: .medium))
+                        .foregroundStyle(Palette.text.opacity(0.5))
+                        .lineLimit(1)
+                }
             }
-            if !lectureFacts.isEmpty {
-                Text(lectureFacts)
-                    .font(.rowCaption)
-                    .foregroundStyle(Palette.secondaryText)
-                    .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: addBookmark) {
+                Image(systemName: bookmarkAdded ? "bookmark.fill" : "bookmark")
+                    .contentTransition(.symbolEffect(.replace))
             }
+            .buttonStyle(CircleButtonStyle(size: 44, fill: .white.opacity(0.12)))
+            .disabled(player.topic == nil)
+            .accessibilityLabel(bookmarkAdded ? "Bookmark Saved" : "Add Bookmark")
         }
-        .frame(maxWidth: .infinity)
     }
 
     /// "1973 · London".
@@ -260,12 +274,16 @@ struct NowPlayingView: View {
             glyphButton("backward.end.fill", size: 22, label: String(localized: "Previous Lecture"), action: player.previous)
             Spacer(minLength: 0)
             Button(action: player.togglePlayPause) {
-                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.system(size: 28))
-                    .foregroundStyle(Palette.onSaffron)
-                    .frame(width: 74, height: 74)
-                    .background(RoundedRectangle(cornerRadius: 2).fill(Palette.saffron))
-                    .contentShape(Rectangle())
+                ZStack {
+                    Circle().fill(Palette.text)
+                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                        .font(.ui(30))
+                        .foregroundStyle(Palette.background)
+                        .contentTransition(.symbolEffect(.replace))
+                        .offset(x: player.isPlaying ? 0 : 2)
+                }
+                .frame(width: 78, height: 78)
+                .contentShape(Circle())
             }
             .buttonStyle(PressStyle())
             .accessibilityLabel(player.isPlaying ? String(localized: "Pause") : String(localized: "Play"))
@@ -285,7 +303,7 @@ struct NowPlayingView: View {
         let name = [5, 10, 15, 30, 45, 60, 75, 90].contains(seconds) ? "\(base).\(seconds)" : base
         return Button { player.skip(forward: forward) } label: {
             Image(systemName: name)
-                .font(.system(size: 26, weight: .light))
+                .font(.ui(26, weight: .medium))
                 .foregroundStyle(Palette.text)
                 .frame(width: 52, height: 52)
                 .contentShape(Rectangle())
@@ -298,7 +316,7 @@ struct NowPlayingView: View {
                              action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: name)
-                .font(.system(size: size))
+                .font(.ui(size, weight: .medium))
                 .foregroundStyle(Palette.text)
                 .frame(width: 48, height: 52)
                 .contentShape(Rectangle())
@@ -307,44 +325,30 @@ struct NowPlayingView: View {
         .accessibilityLabel(label)
     }
 
-    /// The speed, the sleep timer, a bookmark, the record's noise and the
-    /// audio route: five equal cells over a gold hairline.
+    /// Speed, the sleep timer and the record's noise as pills, and the audio
+    /// route. Each pill opens its screen (the vinyl one switches the noise).
     private var toolsRow: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 8) {
             NavigationLink(value: PlayerRoute.speed) {
-                ToolCell(caption: String(localized: "Speed")) {
-                    Text(AudioPlayer.rateLabel(player.rate))
-                        .font(.helvetica(15, weight: .semibold).monospacedDigit())
-                        .contentTransition(.numericText())
-                        .foregroundStyle(player.hasTopicRate ? Palette.accent : Palette.text)
-                }
+                Text(AudioPlayer.rateLabel(player.rate))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .foregroundStyle(player.hasTopicRate ? Palette.accent : Palette.text)
             }
-            .buttonStyle(PressStyle())
+            .buttonStyle(ToolPillStyle())
             .accessibilityLabel("Speed \(AudioPlayer.rateLabel(player.rate))")
             .accessibilityHint(player.hasTopicRate ? "This topic’s own speed" : "")
-            .animation(.snappy, value: player.rate)
             NavigationLink(value: PlayerRoute.sleepTimer) {
-                ToolCell(caption: String(localized: "Timer")) {
-                    SleepTimerLabel(clock: player.clock, mode: player.sleepMode)
-                }
+                SleepTimerLabel(clock: player.clock, mode: player.sleepMode)
             }
-            .buttonStyle(PressStyle())
-            Button(action: addBookmark) {
-                ToolCell(caption: bookmarkAdded ? String(localized: "Saved") : String(localized: "Bookmark")) {
-                    Image(systemName: bookmarkAdded ? "bookmark.fill" : "bookmark")
-                        .font(.system(size: 19, weight: .light))
-                        .foregroundStyle(bookmarkAdded ? Palette.accent : Palette.text)
-                }
-            }
-            .buttonStyle(PressStyle())
-            .disabled(player.topic == nil)
+            .buttonStyle(ToolPillStyle())
             VinylToolCell()
-            ToolCell(caption: String(localized: "Output")) {
-                RoutePicker().frame(width: 30, height: 26)
-            }
+            Spacer(minLength: 0)
+            RoutePicker()
+                .frame(width: 40, height: 40)
+                .background(Circle().fill(.white.opacity(0.12)))
         }
-        .padding(.top, 10)
-        .overlay(alignment: .top) { Palette.goldLine.frame(height: 1) }
+        .animation(.snappy, value: player.rate)
     }
 
     private func addBookmark() {
@@ -361,39 +365,30 @@ struct NowPlayingView: View {
     }
 }
 
-/// The record's surface noise on or off, gold while it's on.
+/// The record's surface noise on or off, lit while it's on.
 private struct VinylToolCell: View {
     @ObservedObject private var vinyl = VinylAmbience.shared
 
     var body: some View {
         Button { vinyl.isOn.toggle() } label: {
-            ToolCell(caption: String(localized: "Vinyl")) {
-                Image(systemName: "record.circle")
-                    .font(.system(size: 19, weight: .light))
-                    .foregroundStyle(vinyl.isOn ? Palette.accent : Palette.text)
-            }
+            Text("Vinyl").foregroundStyle(vinyl.isOn ? Palette.accent : Palette.text)
         }
-        .buttonStyle(PressStyle())
+        .buttonStyle(ToolPillStyle())
         .accessibilityLabel("Vinyl Sound")
         .accessibilityValue(vinyl.isOn ? "On" : "Off")
     }
 }
 
-/// One cell of the player's tool row: its value or glyph over a small caption.
-private struct ToolCell<Value: View>: View {
-    let caption: String
-    @ViewBuilder var value: Value
-
-    var body: some View {
-        VStack(spacing: 4) {
-            value.frame(height: 24)
-            Text(caption)
-                .font(.helvetica(10, weight: .medium))
-                .foregroundStyle(Palette.secondaryText)
-                .lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, minHeight: 52)
-        .contentShape(Rectangle())
+/// The player's tool pills.
+private struct ToolPillStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.app(.subheadline, weight: .bold))
+            .foregroundStyle(Palette.text)
+            .lineLimit(1)
+            .padding(.horizontal, 14)
+            .frame(height: 40)
+            .background(Capsule().fill(.white.opacity(configuration.isPressed ? 0.2 : 0.12)))
     }
 }
 
@@ -408,18 +403,6 @@ private struct RoutePicker: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: AVRoutePickerView, context: Context) {}
-}
-
-/// A borderless button that dims under the finger.
-private struct PressStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .opacity(isEnabled ? (configuration.isPressed ? 0.5 : 1) : 0.3)
-            .scaleEffect(configuration.isPressed ? 0.96 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
-    }
 }
 
 /// The scrubber: the thin gold line with its knob, elapsed time under its
@@ -474,8 +457,8 @@ private struct PlayerScrubber: View {
                 .buttonStyle(.plain)
                 .accessibilityHint("Switches between the lecture’s length and the time left")
             }
-            .font(.helvetica(12, weight: .medium).monospacedDigit())
-            .foregroundStyle(Palette.secondaryText)
+            .font(.app(.caption, weight: .semibold).monospacedDigit())
+            .foregroundStyle(Palette.text.opacity(0.65))
         }
         // A drag in progress belongs to the chapter it started on.
         .onChange(of: chapterKey) { isScrubbing = false }
@@ -493,18 +476,13 @@ private struct SleepTimerLabel: View {
     let mode: SleepMode
 
     var body: some View {
-        Group {
-            if mode == .off {
-                // Off: the glyph, like its neighbours; set: what's left, in gold.
-                Image(systemName: "moon.zzz")
-                    .font(.system(size: 19, weight: .light))
-                    .foregroundStyle(Palette.text)
-            } else {
-                Text(label)
-                    .font(.helvetica(15, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(Palette.accent)
+        HStack(spacing: 5) {
+            Image(systemName: mode == .off ? "moon.zzz" : "moon.zzz.fill")
+            if mode != .off {
+                Text(label).monospacedDigit()
             }
         }
+        .foregroundStyle(mode == .off ? Palette.text : Palette.accent)
         .accessibilityLabel(mode == .off ? "Sleep Timer" : "Sleep Timer: \(label)")
     }
 
@@ -621,7 +599,7 @@ struct LecturesListView: View {
                             LectureNumber(index: index, isCurrent: current)
                             Text(lecture.displayTitle(at: index))
                                 .font(.rowTitle)
-                                .rowForeground(current ? Palette.selection : Palette.text)
+                                .rowForeground(current ? Palette.accent : Palette.text)
                                 .lineLimit(1)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             Text(formatTime(lecture.duration))
@@ -651,7 +629,7 @@ private struct SpeedStepper: View {
             step("minus", by: -1, label: "Slower")
                 .disabled(player.rate <= RateTopic.range.lowerBound)
             Text(AudioPlayer.rateLabel(player.rate))
-                .font(.helvetica(20, weight: .semibold).monospacedDigit())
+                .font(.app(.title2, weight: .heavy).monospacedDigit())
                 .contentTransition(.numericText())
                 .foregroundStyle(player.hasTopicRate ? Palette.accent : Palette.text)
                 .frame(maxWidth: .infinity)
@@ -665,13 +643,8 @@ private struct SpeedStepper: View {
     private func step(_ glyph: String, by direction: Int, label: LocalizedStringKey) -> some View {
         Button { player.stepRate(direction) } label: {
             Image(systemName: glyph)
-                .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(Palette.accent)
-                .frame(width: 44, height: 44)
-                .overlay { RoundedRectangle(cornerRadius: 2).strokeBorder(Palette.goldLine, lineWidth: 1) }
-                .contentShape(Rectangle())
         }
-        .buttonStyle(PressStyle())
+        .buttonStyle(CircleButtonStyle(size: 44))
         .accessibilityLabel(label)
     }
 }
@@ -716,26 +689,27 @@ struct SpeedView: View {
 
 // MARK: - Mini player
 
-/// The lecture in the player, in a strip over the tab bar: its cover, title
-/// and "Topic · Lecturer", play/pause, and the lecture's progress as a gold
-/// line along the top. A tap opens the player on the current tab.
+/// The lecture in the player, floating over the tab bar on its own blurred
+/// cover: the cover, the lecture and "Topic · Lecturer", play/pause and a skip
+/// forward, and how far into the lecture as a hairline along its foot. A tap
+/// opens the player on the current tab.
 struct MiniPlayerBar: View {
     let open: () -> Void
     @EnvironmentObject private var player: AudioPlayer
+    @StateObject private var tint = CoverTint()
 
     var body: some View {
         HStack(spacing: 12) {
             Button(action: open) {
                 HStack(spacing: 12) {
-                    CoverImage(url: player.topic?.coverURL, width: 28)
-                        .overlay { Rectangle().strokeBorder(Palette.goldLine, lineWidth: 1) }
+                    CoverImage(url: player.topic?.coverURL, size: 42, corner: 8)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(player.currentLecture?.displayTitle(at: player.currentIndex) ?? player.topic?.title ?? "")
-                            .font(.rowTitle)
+                            .font(.app(.subheadline, weight: .bold))
                             .foregroundStyle(Palette.text)
                         Text(verbatim: subtitle)
-                            .font(.rowCaption)
-                            .foregroundStyle(Palette.secondaryText)
+                            .font(.app(.caption))
+                            .foregroundStyle(Palette.text.opacity(0.7))
                     }
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -749,24 +723,52 @@ struct MiniPlayerBar: View {
             Button { player.togglePlayPause() } label: {
                 ZStack {
                     if player.isBuffering {
-                        ProgressView().tint(Palette.accent)
+                        ProgressView().tint(Palette.text)
                     } else {
                         Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                            .font(.system(size: 20))
-                            .foregroundStyle(Palette.accent)
+                            .font(.ui(22))
+                            .contentTransition(.symbolEffect(.replace))
                     }
                 }
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
             .accessibilityLabel(player.isPlaying ? String(localized: "Pause") : String(localized: "Play"))
+            Button { player.skip(forward: true) } label: {
+                Image(systemName: skipGlyph)
+                    .font(.ui(20, weight: .medium))
+                    .frame(width: 40, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityLabel(player.skipLabel(forward: true))
         }
-        .padding(.leading, RowMetrics.margin)
-        .padding(.trailing, RowMetrics.margin - 10)
+        .foregroundStyle(Palette.text)
+        .padding(.leading, 8)
+        .padding(.trailing, 6)
+        .frame(height: 60)
+        .background {
+            BlurredCover(url: player.topic?.coverURL, color: tint.color.mix(with: Palette.surface, by: 0.45),
+                         radius: 30)
+                .overlay { Color.black.opacity(0.35) }
+                .overlay(alignment: .bottom) {
+                    MiniPlayerProgress(clock: player.clock)
+                        .padding(.horizontal, 16)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .shadow(color: .black.opacity(0.4), radius: 12, y: 6)
+        }
+        .padding(.horizontal, 10)
+        .padding(.top, 6)
+        .padding(.bottom, 2)
         .frame(height: TabBarTracker.miniPlayerHeight)
-        .background(Palette.navBarTint)
-        .overlay(alignment: .top) { MiniPlayerProgress(clock: player.clock) }
+        .onChange(of: player.topic?.coverURL, initial: true) { _, url in tint.load(url) }
+    }
+
+    private var skipGlyph: String {
+        let seconds = Int(player.skipForward)
+        return [5, 10, 15, 30, 45, 60, 75, 90].contains(seconds) ? "goforward.\(seconds)" : "goforward"
     }
 
     private var subtitle: String {
@@ -775,18 +777,12 @@ struct MiniPlayerBar: View {
     }
 }
 
-/// The mini player's progress: a gold line over the hairline, redrawn with
-/// the clock alone.
+/// How far into the lecture, as a hairline, redrawn with the clock alone.
 private struct MiniPlayerProgress: View {
     @ObservedObject var clock: PlaybackClock
 
     var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Palette.goldLine
-                Palette.accent.frame(width: geo.size.width * clock.fraction)
-            }
-        }
-        .frame(height: 2)
+        ClassicProgressBar(value: clock.fraction, height: 2, thickness: 2, fill: Palette.text.opacity(0.85))
+            .opacity(0.9)
     }
 }

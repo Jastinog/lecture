@@ -21,7 +21,7 @@ struct CalendarBanner<Title: View>: View {
                 .opacity(canStepForward ? 1 : 0.35)
         }
         .frame(height: 48)
-        .background(Palette.cell)
+        .background(Palette.background)
     }
 
     private func arrow(_ image: String, label: String, action: @escaping () -> Void) -> some View {

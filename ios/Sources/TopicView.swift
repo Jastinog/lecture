@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// A topic's page, laid out as the iOS 6 App Store laid out an app: the head
-/// on white, the buttons, then Lectures | Details switching what follows.
+/// A topic's page, after Saga's book page: the cover large and centred in its
+/// own blurred glow, the figures, the buttons, then Lectures | Details
+/// switching what follows.
 struct TopicView: View {
     private let id: Int
     private let initialDetail: TopicDetail?
@@ -33,6 +34,9 @@ struct TopicView: View {
     @State private var loading = true
     @State private var failed = false
     @State private var tab = TopicTab.lectures
+    @StateObject private var tint = CoverTint()
+    /// How far the page is scrolled, for the glow to ride up with the head.
+    @State private var scroll = PageScroll()
 
     var body: some View {
         Group {
@@ -45,10 +49,15 @@ struct TopicView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Palette.cell)
+        .background { ScrollingGlow(url: coverURL, color: tint.color, scroll: scroll) }
         .classicNavigationTitle(page?.detail.title ?? seed?.title ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: id) { await load() }
+        .onChange(of: coverURL, initial: true) { _, url in tint.load(url) }
+    }
+
+    private var coverURL: URL? {
+        page.map { dl.coverURL(for: $0.detail) } ?? seed?.coverURL
     }
 
     private func content(_ page: TopicPage) -> some View {
@@ -59,20 +68,21 @@ struct TopicView: View {
         shown.detail = topic
         return List {
             Section {
-                TopicPageHead(page: shown, cover: dl.coverURL(for: topic), progress: progressLine(topic)) {
+                TopicPageHead(page: shown, cover: dl.coverURL(for: topic), glow: tint.color,
+                              progress: progressLine(topic)) {
                     listenButton(topic, whole: page.detail, summary: page.summary)
+                    TopicShelfButton(topic: page.summary)
                     // Downloads keep the whole topic, whatever the page shows.
                     TopicDownloadButton(topic: page.detail, dl: dl)
-                    TopicShelfButton(topic: page.summary)
                 }
                 .listRowSeparator(.hidden)
-                .plainRow()
+                .plainRow(background: .clear)
 
                 ClassicSegmentedControl(options: TopicTab.allCases.map { ($0, $0.title) },
-                                        selection: $tab, skin: .blue)
-                    .padding(.bottom, 10)
+                                        selection: $tab)
+                    .padding(.bottom, 6)
                     .listRowSeparator(.hidden)
-                    .plainRow()
+                    .plainRow(background: .clear)
             }
 
             switch tab {
@@ -87,7 +97,12 @@ struct TopicView: View {
             }
         }
         .listStyle(.plain)
-        .plainBackground()
+        .listSectionSpacing(0)
+        .scrollContentBackground(.hidden)
+        .scrollEdgeEffectHidden(true, for: .top)
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, y in
+            scroll.y = y
+        }
         .environment(\.fieldLabelWidth, FieldRow.labelWidth(fitting: information(page).map(\.label) + ["lecturer"]))
     }
 
@@ -251,12 +266,15 @@ struct TopicView: View {
                 router.openPlayer()
             }
         } label: {
-            Text(title)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity)
-                .contentTransition(.identity)
+            HStack(spacing: 8) {
+                Image(systemName: loaded && player.isPlaying ? "pause.fill"
+                      : finished ? "arrow.counterclockwise" : "play.fill")
+                Text(title).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity)
+            .contentTransition(.identity)
         }
-        .buttonStyle(.classicBlue)
+        .buttonStyle(.primaryPill)
         .disabled(topic.lectures.isEmpty)
     }
 
@@ -286,64 +304,118 @@ struct TopicView: View {
 
 extension Palette {
     /// A Contacts field's label ("lecturer", "length").
-    static let fieldLabel = rgb(0x526691, dark: 0x93A6CF)
+    static let fieldLabel = secondaryText
 }
 
-/// The page's head, after iTunes: the cover on the left; the title, lecturer
-/// and the facts in grey on the right; the buttons on one line beneath.
+/// How far the topic page is scrolled. Observable on its own so the scroll's
+/// every frame redraws the glow alone, not the page.
+@Observable
+private final class PageScroll {
+    var y: CGFloat = 0
+}
+
+/// The cover's glow behind the page, carried up with the head as the page
+/// scrolls, fading into the stage before the sections start.
+private struct ScrollingGlow: View {
+    let url: URL?
+    let color: Color
+    let scroll: PageScroll
+
+    var body: some View {
+        GeometryReader { geo in
+            BlurredCover(url: url, color: color)
+                .overlay { Color.black.opacity(0.3) }
+                .frame(height: geo.size.height * 0.62 + geo.safeAreaInsets.top)
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0),
+                                             .init(color: .black, location: 0.45),
+                                             .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
+                .frame(maxHeight: .infinity, alignment: .top)
+                .ignoresSafeArea(edges: .top)
+        }
+        // Pulled down past the top, it stays put rather than leave a gap.
+        .offset(y: -max(scroll.y, 0))
+        .background(Palette.background.ignoresSafeArea())
+    }
+}
+
+/// The page's head: the cover large and centred in its own glow, the title,
+/// lecturer and group, the figures, then the buttons.
 private struct TopicPageHead<Buttons: View>: View {
     let page: TopicPage
     let cover: URL?
+    let glow: Color
     let progress: String?
     @ViewBuilder var buttons: Buttons
 
     var body: some View {
         let topic = page.detail
-        VStack(spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
-                CoverImage(url: cover, width: TopicPageMetrics.coverWidth, hiRes: true)
-                    .goldFrame(gap: 3)
+        VStack(spacing: 14) {
+            CoverImage(url: cover, width: TopicPageMetrics.coverWidth, corner: 12, hiRes: true)
+                .bookCover(corner: 12)
+                .shadow(color: glow.opacity(0.8), radius: 36, y: 16)
+                .padding(.bottom, 6)
 
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(topic.title)
-                        .font(.serif(22, relativeTo: .title2))
-                        .foregroundStyle(Palette.text)
-                        .lineLimit(4)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(topic.lecturer)
-                        .font(.rowSubtitle)
-                        .foregroundStyle(Palette.detailText)
-                        .lineLimit(2)
-                    if let group = page.summary.group?.name {
-                        Text(group)
-                            .font(.rowDetail)
-                            .foregroundStyle(Palette.secondaryText)
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        ForEach(facts, id: \.self) { Text($0) }
-                    }
-                    .font(.rowCaption)
-                    .foregroundStyle(Palette.secondaryText)
-                    .padding(.top, 6)
+            VStack(spacing: 5) {
+                Text(topic.title)
+                    .font(.app(.title2, weight: .heavy))
+                    .foregroundStyle(Palette.text)
+                    .lineLimit(4)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(topic.lecturer)
+                    .font(.app(.body, weight: .medium))
+                    .foregroundStyle(Palette.detailText)
+                    .lineLimit(2)
+                if let group = page.summary.group?.name {
+                    Text(group)
+                        .font(.app(.subheadline))
+                        .foregroundStyle(Palette.secondaryText)
+                        .lineLimit(1)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .multilineTextAlignment(.center)
+
+            if !stats.isEmpty {
+                HStack(spacing: 0) {
+                    ForEach(stats.indices, id: \.self) { i in
+                        VStack(spacing: 2) {
+                            Text(stats[i].value)
+                                .font(.app(.callout, weight: .bold))
+                                .foregroundStyle(Palette.text)
+                            Text(stats[i].label)
+                                .font(.app(.caption))
+                                .foregroundStyle(Palette.secondaryText)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    }
+                }
+                .padding(.vertical, 2)
             }
 
-            HStack(spacing: 8) { buttons }
-                .environment(\.buttonsFillWidth, true)
+            HStack(spacing: 10) { buttons }
+                .padding(.top, 2)
         }
-        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 8)
+        .padding(.bottom, 14)
     }
 
-    /// The size of the topic and where the listener is.
-    private var facts: [String] {
+    /// The lectures, their length and where the listener is, as a row of figures.
+    private var stats: [(value: String, label: String)] {
         let topic = page.detail
-        var lines: [String] = []
+        var items: [(String, String)] = []
         if !topic.lectures.isEmpty {
-            lines.append("\(String(localized: "\(topic.lectures.count) lectures")) · \(formatTime(topic.totalDuration))")
+            items.append(("\(topic.lectures.count)", String(localized: "lectures")))
+            items.append((formatDuration(topic.totalDuration), String(localized: "length", comment: "Topic information label")))
         }
-        if let progress { lines.append(progress) }
-        return lines
+        if let years = page.years {
+            items.append((years.lowerBound == years.upperBound ? "\(years.lowerBound)" : "\(years.lowerBound)–\(years.upperBound)",
+                          String(localized: "years", comment: "Topic information label")))
+        }
+        if let progress { items.append((progress, String(localized: "Continue"))) }
+        return items
     }
 }
 
@@ -360,7 +432,7 @@ enum TopicTab: CaseIterable {
 }
 
 enum TopicPageMetrics {
-    static let coverWidth: CGFloat = 120
+    static let coverWidth: CGFloat = 190
 }
 
 extension EnvironmentValues {
@@ -388,7 +460,7 @@ private struct FieldRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(label)
-                .font(.helvetica(13, weight: .bold))
+                .font(.app(.footnote, weight: .semibold))
                 .rowForeground(Palette.fieldLabel)
                 .frame(width: labelWidth, alignment: .trailing)
             Text(value)
@@ -402,46 +474,69 @@ private struct FieldRow: View {
     }
 }
 
-/// "Download" in the head; while the lectures come in, how many have, and once
-/// all are here, "Downloaded". Stopping and deleting confirm in an action sheet.
+/// The download key in the head: an arrow, a ring filling while the lectures
+/// come in, a check once all are here. Stopping and deleting confirm in an
+/// action sheet.
 private struct TopicDownloadButton: View {
     let topic: TopicDetail
     @ObservedObject var dl: DownloadManager
     /// Downloads starting/stopping show up here first; observing it keeps the
-    /// title current.
+    /// state current.
     @ObservedObject private var live = DownloadManager.shared.live
 
     var body: some View {
         Group {
             if dl.isFullyDownloaded(topic) {
-                Button("Downloaded") {
+                Button {
                     ActionSheets.shared.show(String(localized: "This topic is downloaded to your phone."),
                                              [.destructive(String(localized: "Delete Download")) { dl.deleteTopic(topic.id) }])
+                } label: {
+                    Image(systemName: "checkmark").foregroundStyle(Palette.accent)
                 }
+                .accessibilityLabel("Downloaded")
             } else if dl.isTopicDownloading(topic) {
-                Button("\(dl.downloadedCount(topic.id)) of \(topic.lectures.count)") {
+                Button {
                     ActionSheets.shared.show(nil, [SheetAction(title: String(localized: "Stop Download")) { dl.cancelTopic(topic) }])
+                } label: {
+                    ZStack {
+                        Circle().stroke(.white.opacity(0.15), lineWidth: 3)
+                        Circle()
+                            .trim(from: 0, to: fraction)
+                            .stroke(Palette.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                        Image(systemName: "stop.fill").font(.ui(11))
+                    }
+                    .frame(width: 26, height: 26)
                 }
+                .accessibilityLabel("\(dl.downloadedCount(topic.id)) of \(topic.lectures.count)")
             } else {
-                Button("Download") { dl.downloadTopic(topic) }
+                Button { dl.downloadTopic(topic) } label: { Image(systemName: "arrow.down") }
+                    .accessibilityLabel("Download")
             }
         }
-        .lineLimit(1)
-        .buttonStyle(.classicWhite)
+        .buttonStyle(.circle)
         .disabled(topic.lectures.isEmpty)
+    }
+
+    private var fraction: CGFloat {
+        topic.lectures.isEmpty ? 0 : CGFloat(dl.downloadedCount(topic.id)) / CGFloat(topic.lectures.count)
     }
 }
 
-/// The topic's shelf status, or "Add to Shelf"; the statuses come up in an
-/// action sheet, as on a topic row's long press.
+/// The topic's shelf mark: filled once it's on the shelf. The statuses come up
+/// in an action sheet, as on a topic row's long press.
 private struct TopicShelfButton: View {
     let topic: Topic
     @ObservedObject private var shelf = ShelfStore.shared
 
     var body: some View {
-        Button(shelf.status(topic.id)?.shortTitle ?? String(localized: "Add to Shelf")) { ShelfActions.show(for: topic) }
-            .lineLimit(1)
-            .buttonStyle(.classicWhite)
+        let status = shelf.status(topic.id)
+        Button { ShelfActions.show(for: topic) } label: {
+            Image(systemName: status == nil ? "bookmark" : "bookmark.fill")
+                .foregroundStyle(status == nil ? Palette.text : Palette.accent)
+        }
+        .buttonStyle(.circle)
+        .accessibilityLabel(status?.shortTitle ?? String(localized: "Add to Shelf"))
     }
 }
 
@@ -451,18 +546,18 @@ private struct RelatedCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            CoverImage(url: topic.coverURL, width: RowMetrics.coverWidth)
-                .coverShadow()
-                .padding(.bottom, 4)
+            CoverImage(url: topic.coverURL, width: 104, corner: 8)
+                .bookCover(corner: 8)
+                .padding(.bottom, 5)
             Text(topic.title)
-                .font(.helvetica(12, weight: .bold))
+                .font(.app(.footnote, weight: .semibold))
                 .foregroundStyle(Palette.text)
                 .lineLimit(2)
             if let group = topic.group?.name {
                 Text(group).font(.rowCaption).foregroundStyle(Palette.secondaryText).lineLimit(1)
             }
         }
-        .frame(width: RowMetrics.coverWidth, alignment: .leading)
+        .frame(width: 104, alignment: .leading)
     }
 }
 

@@ -196,7 +196,7 @@ struct LecturerView: View {
     private let fallbackName: String
     /// Whether the bar shows the name: once the header's name is scrolled under it.
     @State private var titleShown = false
-    private static let titleShownAfter: CGFloat = 70
+    private static let titleShownAfter: CGFloat = 200
 
     init(lecturer: Lecturer) {
         id = lecturer.id
@@ -248,9 +248,7 @@ struct LecturerView: View {
         List {
             Section {
                 LecturerHeader(lecturer: shownLecturer, fallbackName: fallbackName)
-                    .listRowInsets(EdgeInsets())
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(PinstripeBackground())
+                    .bareRow()
             }
 
             if let bio = lecturer?.bio, !bio.isEmpty {
@@ -299,7 +297,10 @@ struct LecturerView: View {
             }
         }
         .listStyle(.plain)
-        .plainBackground(emptyRowHeight: RowMetrics.bookRowHeight)
+        .listSectionSpacing(0)
+        .scrollContentBackground(.hidden)
+        .scrollEdgeEffectHidden(true, for: .top)
+        .background { LecturerGlow(url: shownLecturer?.photoURL) }
         .topicRowsOmit(.lecturer)
         // The name shows in the bar once the header's own has scrolled away.
         .onScrollGeometryChange(for: Bool.self) { geometry in
@@ -355,37 +356,76 @@ struct LecturerView: View {
     }
 }
 
-/// The page's head: the framed photo with the name beside it, the level,
-/// and the counts in one line under them.
+/// The lecturer's photo blurred into soft colour behind the head, fading
+/// into the stage.
+private struct LecturerGlow: View {
+    let url: URL?
+    @StateObject private var tint = CoverTint()
+
+    var body: some View {
+        GeometryReader { geo in
+            BlurredCover(url: url, color: tint.color)
+                .overlay { Color.black.opacity(0.3) }
+                .frame(height: geo.size.height * 0.5 + geo.safeAreaInsets.top)
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0),
+                                             .init(color: .black, location: 0.4),
+                                             .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
+                .frame(maxHeight: .infinity, alignment: .top)
+                .ignoresSafeArea(edges: .top)
+        }
+        .background(Palette.background.ignoresSafeArea())
+        .onChange(of: url, initial: true) { _, url in tint.load(url) }
+    }
+}
+
+/// The page's head: the photo round and centred, the name heavy under it, the
+/// level, and the counts as figures.
 private struct LecturerHeader: View {
     let lecturer: Lecturer?
     let fallbackName: String
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            PersonPhoto(url: lecturer?.photoURL, size: TopicPageMetrics.coverWidth)
-            VStack(alignment: .leading, spacing: 4) {
+        VStack(spacing: 12) {
+            CoverImage(url: lecturer?.photoURL, size: 148, corner: 74, placeholder: .person)
+                .overlay { Circle().strokeBorder(.white.opacity(0.1), lineWidth: 0.5) }
+                .shadow(color: .black.opacity(0.45), radius: 20, y: 10)
+                .padding(.bottom, 4)
+            VStack(spacing: 4) {
                 Text(lecturer?.name ?? fallbackName)
-                    .font(.serif(22, relativeTo: .title2))
+                    .font(.app(.title2, weight: .heavy))
                     .foregroundStyle(Palette.text)
+                    .multilineTextAlignment(.center)
                     .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
                 if let level = lecturer?.level {
-                    Text(level.title).font(.rowSubtitle).foregroundStyle(Palette.accent)
-                }
-                if let lecturer {
-                    Text(verbatim: [String(localized: "\(lecturer.topicsCount) topics"),
-                                    String(localized: "\(lecturer.lecturesCount) lectures")].joined(separator: " · "))
-                        .font(.rowCaption.monospacedDigit())
-                        .foregroundStyle(Palette.secondaryText)
-                        .padding(.top, 6)
+                    Text(level.title).font(.app(.subheadline, weight: .semibold)).foregroundStyle(Palette.accent)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            if let lecturer {
+                HStack(spacing: 0) {
+                    figure("\(lecturer.topicsCount)", String(localized: "Topics"))
+                    figure("\(lecturer.lecturesCount)", String(localized: "Lectures"))
+                }
+                .padding(.top, 2)
+            }
         }
-        .padding(.horizontal, GroupedMetrics.margin)
-        .padding(.vertical, 16)
-        .background(PinstripeBackground())
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, RowMetrics.margin)
+        .padding(.top, 8)
+        .padding(.bottom, 16)
+    }
+
+    private func figure(_ value: String, _ label: String) -> some View {
+        VStack(spacing: 2) {
+            Text(value)
+                .font(.app(.callout, weight: .bold).monospacedDigit())
+                .foregroundStyle(Palette.text)
+            Text(label.lowercased())
+                .font(.app(.caption))
+                .foregroundStyle(Palette.secondaryText)
+        }
+        .frame(maxWidth: .infinity)
     }
 }
 

@@ -1,258 +1,192 @@
 import SwiftUI
-import CoreGraphics
+import CoreImage
+import UIKit
 
-/// The palette: storm cloud, molten gold and saffron.
-///
-/// The dark theme is the cloud — Krishna's colour, ghana-shyama — with gold
-/// lines and lettering, Radha's tapta-kanchana. The light theme is the same
-/// gold and ink on warm paper. Saffron marks the one main action on a screen.
-/// Colours that differ carry both variants and follow the trait.
+/// The palette, after Saga: a deep, near-black stage the covers light up.
+/// Content sits on `background`; cards and grouped panels on `surface`; text
+/// in warm off-white. One accent, a warm amber, marks what's live or primary.
+/// The app is dark only.
 enum Palette {
-    /// Gold: links, values, the selected tab, progress, the playing lecture.
-    /// Darker on paper so small text keeps 4.5:1.
-    static let accent = rgb(0x8C6420, dark: 0xE2B45A)
-    /// The same gold, for fills that mark a selection or progress.
-    static let selection = accent
-    /// Saffron: the main action (play, continue).
-    static let saffron = rgb(0xD9651F, dark: 0xE8762B)
-    /// Text and glyphs on saffron.
-    static let onSaffron = rgb(0x1A1410)
-    /// Gold hairlines: frames, the rule under a section title, bar edges.
-    static let goldLine = shade(UIColor(red: 0.55, green: 0.39, blue: 0.13, alpha: 0.28),
-                                dark: UIColor(red: 0.89, green: 0.71, blue: 0.35, alpha: 0.24))
+    /// The stage behind every screen and list.
+    static let background = rgb(0x0E0E10)
+    /// Cards, grouped panels, the search field.
+    static let surface = rgb(0x1A1A1D)
+    /// A pressed row or a raised control on a surface.
+    static let surfaceHigh = rgb(0x26262A)
 
-    /// Row text.
-    static let text = rgb(0x1E2536, dark: 0xF1E8D6)
-    /// A row's second line (lecturers) and running text.
-    static let detailText = rgb(0x3A4152, dark: 0xD9D2C3)
-    static let bodyText = rgb(0x2A3142, dark: 0xCFC8B9)
-    /// Secondary text and captions.
-    static let secondaryText = rgb(0x5E6577, dark: 0xA3A9B8)
-    /// The hairline between rows.
-    static let separator = rgb(0xDDD3C0, dark: 0x2A3243)
-    /// The ground of every screen and list.
-    static let cell = rgb(0xF4EFE4, dark: 0x1A202D)
-    /// Lists are no longer striped: both stripes are the ground.
-    static let trackRow = cell
-    static let trackRowAlternate = cell
-    static let trackRule = separator
-    static let trackRuleHighlight = Color.clear
-    /// A raised panel (grouped sections, cards).
-    static let panel = rgb(0xFBF8F1, dark: 0x222A3A)
+    /// Primary actions, the playing lecture, progress, links.
+    static let accent = rgb(0xF2A65A)
+    /// Text and glyphs on an accent fill.
+    static let onAccent = rgb(0x1A0F06)
 
-    /// Section titles and footnotes: formerly embossed, now plain.
-    static let embossed = secondaryText
-    static let embossedStrong = text
-    static let embossShadow = Color.clear
-
-    /// The bars' ground, a shade off the screen's.
-    static let navBarTint = rgb(0xF0EADD, dark: 0x171C27)
-
-    /// The call to action: flat saffron.
-    static let blueButton = Gloss(top: saffron, upperMid: saffron, lowerMid: saffron, bottom: saffron)
-    /// Progress fill: flat gold.
-    static let progress = Gloss(top: accent, upperMid: accent, lowerMid: accent, bottom: accent)
+    /// Titles and row text.
+    static let text = rgb(0xF4F1EC)
+    /// A row's second line (lecturers).
+    static let detailText = rgb(0xC9C4BC)
+    /// Running text: descriptions.
+    static let bodyText = rgb(0xDAD5CD)
+    /// Captions, counts, durations.
+    static let secondaryText = rgb(0x948F87)
+    /// Hairlines between rows and round covers.
+    static let separator = Color.white.opacity(0.08)
+    /// Destructive actions.
+    static let destructive = rgb(0xFF6B5E)
 
     static func rgb(_ hex: UInt32) -> Color {
         Color(red: Double((hex >> 16) & 0xFF) / 255,
               green: Double((hex >> 8) & 0xFF) / 255,
               blue: Double(hex & 0xFF) / 255)
     }
+}
 
-    /// A colour with its own shade in the dark theme.
-    static func rgb(_ light: UInt32, dark: UInt32) -> Color {
-        shade(UIColor(rgb(light)), dark: UIColor(rgb(dark)))
+// MARK: - Screen and row styling
+
+extension View {
+    /// The stage behind a plain list (catalog, history, search…). Apply to the
+    /// screen's root list. (`emptyRowHeight` is kept for callers.)
+    func plainBackground(emptyRowHeight: CGFloat? = 44) -> some View {
+        listSectionSpacing(0)
+            .scrollContentBackground(.hidden)
+            .background(Palette.background.ignoresSafeArea())
     }
 
-    /// Picks between two colours by the trait; both are built once, up front.
-    static func shade(_ light: UIColor, dark: UIColor) -> Color {
-        Color(UIColor { $0.isDark ? dark : light })
+    /// The stage behind grouped lists (settings, pickers).
+    func pinstripeBackground() -> some View {
+        scrollContentBackground(.hidden)
+            .background(Palette.background.ignoresSafeArea())
+    }
+
+    /// A plain-list row: the screen's side margins and a hairline that starts
+    /// under the text. Apply to the rows, their `ForEach` or `Section`.
+    func plainRow(background: Color = Palette.background) -> some View {
+        padding(.horizontal, RowMetrics.margin)
+            .listRowInsets(EdgeInsets())
+            .listRowSeparatorTint(Palette.separator)
+            .listRowBackground(background)
+    }
+
+    /// A list row that is the content's own: edge to edge, no hairline, and
+    /// no background of its own (headers, chips, cards, shelves).
+    func bareRow(insets: EdgeInsets = EdgeInsets(), background: Color = .clear) -> some View {
+        listRowInsets(insets)
+            .listRowSeparator(.hidden)
+            .listRowBackground(background)
+    }
+
+    /// A cover's finish: rounded corners, a hairline rim that keeps dark
+    /// covers off the dark stage, and a soft shadow. Apply to a `CoverImage`.
+    func bookCover(corner: CGFloat = 6) -> some View {
+        let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
+        return clipShape(shape)
+            .overlay { shape.strokeBorder(.white.opacity(0.08), lineWidth: 0.5) }
+            .background { shape.fill(.black).shadow(color: .black.opacity(0.45), radius: 6, y: 3) }
+    }
+
+    /// A small cover in a row: the same finish with a smaller corner.
+    func coverShadow() -> some View {
+        bookCover(corner: 4)
+    }
+
+    /// A large cover or portrait: the same finish, rounder.
+    func goldFrame(gap: CGFloat = 4) -> some View {
+        bookCover(corner: 12)
     }
 }
 
-extension UITraitCollection {
-    var isDark: Bool { userInterfaceStyle == .dark }
-}
+// MARK: - Cover tint
 
-// MARK: - Theme
-
-/// The look picked in Settings: light, dark, or whichever the phone uses.
-enum AppTheme: String, CaseIterable {
-    case light, dark, system
-
-    var title: String {
-        switch self {
-        case .light:  return String(localized: "Light")
-        case .dark:   return String(localized: "Dark")
-        case .system: return String(localized: "Automatic")
-        }
-    }
-
-    var style: UIUserInterfaceStyle {
-        switch self {
-        case .light:  return .light
-        case .dark:   return .dark
-        case .system: return .unspecified
-        }
-    }
-}
-
-/// Keeps the picked theme and imposes it on the app's windows, so UIKit's bars
-/// and the SwiftUI views under them switch together.
+/// The colour a cover glows with: its average, lifted to a rich mid-tone so a
+/// pale or near-black cover still tints the stage. Behind the player and the
+/// topic page, so each topic brings its own light.
 @MainActor
-final class ThemeStore: ObservableObject {
-    static let shared = ThemeStore()
-    private static let key = "vuhe.theme"
+final class CoverTint: ObservableObject {
+    @Published private(set) var color: Color = CoverTint.fallback
 
-    @Published var theme: AppTheme {
-        didSet {
-            UserDefaults.standard.set(theme.rawValue, forKey: Self.key)
-            apply()
+    static let fallback = Palette.rgb(0x3A2A20)
+    private static var cache: [URL: Color] = [:]
+    nonisolated private static let context = CIContext(options: [.workingColorSpace: NSNull()])
+    private var url: URL?
+
+    func load(_ url: URL?) {
+        guard url != self.url else { return }
+        self.url = url
+        guard let url else { color = Self.fallback; return }
+        if let cached = Self.cache[url] { color = cached; return }
+        Task {
+            guard let (_, data) = await [url].firstAvailableData() else { return }
+            let tint = await Task.detached(priority: .utility) { Self.average(data) }.value
+            guard let tint, self.url == url else { return }
+            Self.cache[url] = tint
+            withAnimation(.easeInOut(duration: 0.4)) { color = tint }
         }
     }
 
-    private init() {
-        theme = UserDefaults.standard.string(forKey: Self.key).flatMap(AppTheme.init) ?? .dark
+    nonisolated private static func average(_ data: Data) -> Color? {
+        guard let image = CIImage(data: data) else { return nil }
+        let filter = CIFilter(name: "CIAreaAverage",
+                              parameters: [kCIInputImageKey: image, kCIInputExtentKey: CIVector(cgRect: image.extent)])
+        guard let output = filter?.outputImage else { return nil }
+        var pixel = [UInt8](repeating: 0, count: 4)
+        context.render(output, toBitmap: &pixel, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
+                       format: .RGBA8, colorSpace: nil)
+        var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(red: CGFloat(pixel[0]) / 255, green: CGFloat(pixel[1]) / 255,
+                blue: CGFloat(pixel[2]) / 255, alpha: 1).getHue(&h, saturation: &s, brightness: &b, alpha: &a)
+        // Rich but dark enough for light text on top of it.
+        return Color(hue: Double(h), saturation: Double(min(max(s * 1.25, 0.35), 0.8)),
+                     brightness: Double(min(max(b, 0.32), 0.46)))
     }
+}
 
-    func apply() {
-        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
-            for window in scene.windows { window.overrideUserInterfaceStyle = theme.style }
+/// The cover stretched past its frame and blurred into soft colour: the
+/// backdrop wherever a topic is the subject (player, topic page, the Continue
+/// card, the mini player). The tint lies under it until the cover loads.
+struct BlurredCover: View {
+    let url: URL?
+    let color: Color
+    /// How soft: the player blurs hardest, small cards need less to stay lit.
+    var radius: CGFloat = 70
+
+    var body: some View {
+        GeometryReader { geo in
+            let side = max(geo.size.width, geo.size.height) * 1.25
+            CoverImage(url: url, size: side, corner: 0)
+                .blur(radius: radius, opaque: true)
+                .saturation(1.5)
+                .frame(width: geo.size.width, height: geo.size.height)
+                .clipped()
         }
+        .background(color)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
-/// A four-stop iOS 6 gloss: a lighter upper half and a darker lower half with a
-/// hard edge in the middle, which is what gave every bar and button its shine.
-struct Gloss {
-    let top, upperMid, lowerMid, bottom: Color
-
-    var gradient: LinearGradient {
-        LinearGradient(stops: [.init(color: top, location: 0), .init(color: upperMid, location: 0.5),
-                               .init(color: lowerMid, location: 0.5), .init(color: bottom, location: 1)],
-                       startPoint: .top, endPoint: .bottom)
-    }
-}
-
-// MARK: - Original artwork
-
-extension Image {
-    /// An original iOS 6.1 image from `Assets.xcassets/Classic` (UIKit, the Music
-    /// player and Newsstand), at its natural size.
-    static func classic(_ name: String) -> Image {
-        Image("Classic/" + name)
-    }
-
-    /// An original iOS 6.1 image stretched the way UIKit stretched it: the caps
-    /// keep their size and only the strip between them stretches.
-    static func classic(_ name: String, top: CGFloat = 0, leading: CGFloat = 0, bottom: CGFloat = 0,
-                        trailing: CGFloat = 0) -> Image {
-        Image("Classic/" + name)
-            .resizable(capInsets: EdgeInsets(top: top, leading: leading, bottom: bottom, trailing: trailing),
-                       resizingMode: .stretch)
-    }
-}
-
-/// Fills its frame with an image scaled up uniformly (never stretched), cropping
-/// the overflow. For textures that would look wrong distorted: linen, wood.
-struct AspectFillImage: View {
-    let image: Image
-    var alignment: Alignment = .center
+/// The player's backdrop: the blurred cover over the whole screen, darkened
+/// toward the bottom so the controls read on it.
+struct CoverBlur: View {
+    let url: URL?
+    let color: Color
 
     var body: some View {
-        Color.clear
-            .overlay(alignment: alignment) { image.resizable().scaledToFill() }
-            .clipped()
-            .allowsHitTesting(false)
-    }
-}
-
-// MARK: - Backgrounds
-
-/// The ground behind grouped lists and pages: the storm cloud, a little
-/// lighter where it gathers at the top; plain paper in the light theme.
-/// (The name stays from the pinstripe it replaced.)
-struct PinstripeBackground: View {
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        Palette.cell
-            .overlay(alignment: .top) {
-                if scheme == .dark {
-                    RadialGradient(colors: [Palette.rgb(0x2B3449), Palette.rgb(0x2B3449).opacity(0)],
-                                   center: .top, startRadius: 0, endRadius: 420)
-                        .frame(height: 420)
-                }
+        BlurredCover(url: url, color: color)
+            .overlay {
+                LinearGradient(stops: [.init(color: .black.opacity(0.25), location: 0),
+                                       .init(color: .black.opacity(0.45), location: 0.55),
+                                       .init(color: Palette.background.opacity(0.92), location: 1)],
+                               startPoint: .top, endPoint: .bottom)
             }
             .ignoresSafeArea()
             .allowsHitTesting(false)
     }
 }
 
-
-// MARK: - Screen and row styling
-
-extension View {
-    /// The ground for plain lists (catalog, history, search…). Apply to the
-    /// screen's root list. Sections sit flush against each other and the bar.
-    /// (`emptyRowHeight` is kept for callers; the space under the last row
-    /// stays blank.)
-    func plainBackground(emptyRowHeight: CGFloat? = 44) -> some View {
-        flushSections()
-            .scrollContentBackground(.hidden)
-            .background(Palette.cell.ignoresSafeArea())
-    }
-
-    @ViewBuilder
-    private func flushSections() -> some View {
-        listSectionSpacing(0)
-            .contentMargins(.top, 0, for: .scrollContent)
-    }
-
-    /// Pinstripe backdrop for grouped lists (settings, pickers, the book page).
-    func pinstripeBackground() -> some View {
-        scrollContentBackground(.hidden)
-            .background(PinstripeBackground())
-    }
-
-    /// A plain-list row the iOS 6 way: the full width of the screen with 10pt
-    /// margins of its own, and the light-grey hairline running edge to edge.
-    /// (Rows are cell-coloured on their own; leaving the background alone lets a
-    /// selected row turn blue.) Apply to the rows, their `ForEach` or `Section`.
-    func plainRow() -> some View {
-        padding(.horizontal, RowMetrics.margin)
-            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
-            .listRowInsets(EdgeInsets())
-            .listRowSeparatorTint(Palette.separator)
-            // The storm ground under rows that draw none of their own (a row's
-            // own background, set closer to it, wins).
-            .listRowBackground(Palette.cell)
-    }
-
-    /// Text pressed into the pinstripe: dark slate with a white highlight below
-    /// (light grey with a dark edge below, on the dark theme's linen). Surfaces
-    /// that stay light in both themes set `.colorScheme(.light)` on themselves.
-    func embossed(_ color: Color = Palette.embossed) -> some View {
-        foregroundStyle(color)
-    }
-
-    /// Text engraved into dark chrome: white with a black edge above.
-    func engraved(_ color: Color = .white) -> some View {
-        foregroundStyle(color)
-    }
-
-    /// A cover lifted off the page by a soft shadow below it, cast by a shape
-    /// behind the cover rather than by its pixels, so a scrolling list doesn't
-    /// render each cover's shadow offscreen. Covers are square-cornered.
-    func coverShadow() -> some View {
-        overlay { Rectangle().strokeBorder(Palette.goldLine, lineWidth: 1) }
-    }
-
-    /// The strict double frame round a large cover or portrait: a gold line
-    /// `gap` out from the picture, a fainter one on its edge.
-    func goldFrame(gap: CGFloat = 4) -> some View {
-        overlay { Rectangle().strokeBorder(Palette.goldLine, lineWidth: 1) }
-            .padding(gap)
-            .overlay { Rectangle().strokeBorder(Palette.accent.opacity(0.55), lineWidth: 1) }
+/// The ground behind grouped lists and pages: the stage. (The name stays from
+/// the pinstripe it once was.)
+struct PinstripeBackground: View {
+    var body: some View {
+        Palette.background
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
     }
 }

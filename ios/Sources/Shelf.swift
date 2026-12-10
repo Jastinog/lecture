@@ -177,9 +177,8 @@ struct ShelfView: View {
                     filterBar
                 }
                 .background {
-                    Palette.navBarTint.ignoresSafeArea(edges: .top)
+                    Palette.background.ignoresSafeArea(edges: .top)
                 }
-                .overlay(alignment: .bottom) { Palette.goldLine.frame(height: 1) }
                 .zIndex(1)
             }
             .navigationTitle("Shelf")
@@ -256,7 +255,7 @@ struct ShelfView: View {
     private var woodHeader: some View {
         ZStack {
             Text("Shelf")
-                .font(.serif(fixed: 17))
+                .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(Palette.text)
             HStack {
                 NavigationLink(value: SearchRoute()) {
@@ -354,8 +353,8 @@ private struct ShelfRow: View {
         .background(alignment: .bottom) {
             // The ledge the covers stand on: a gold hairline over a faint band.
             VStack(spacing: 0) {
-                Palette.goldLine.frame(height: 1)
-                Palette.panel.opacity(0.5).frame(height: ShelfLayout.footing)
+                Palette.separator.frame(height: 1)
+                Palette.surface.opacity(0.5).frame(height: ShelfLayout.footing)
             }
             .padding(.horizontal, RowMetrics.margin)
         }
@@ -390,33 +389,26 @@ private struct ShelfTopicView: View {
     /// other statuses and a red "Remove from Shelf".
     private func showActions() { ShelfActions.show(for: item.summary) }
 
-    /// A diagonal corner sash for the statuses worth flagging at a glance.
+    /// A small pill in the cover's corner for the statuses worth flagging at a glance.
     @ViewBuilder private var sash: some View {
-        if let gloss = ribbonGloss {
-            ZStack(alignment: .topTrailing) {
-                Color.clear
-                Text(item.status.title)
-                    .font(.helvetica(8, weight: .bold))
-                    .engraved()
-                    .frame(width: 86)
-                    .padding(.vertical, 2)
-                    .background(gloss)
-                    .shadow(color: .black.opacity(0.5), radius: 1, y: 1)
-                    .rotationEffect(.degrees(45))
-                    .offset(x: 24, y: 14)
-            }
-            .clipped()
+        if let fill = ribbonFill {
+            Text(item.status.title)
+                .font(.ui(9, weight: .heavy))
+                .foregroundStyle(item.status == .listening ? Palette.onAccent : Palette.text)
+                .lineLimit(1)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(Capsule().fill(fill))
+                .padding(5)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         }
     }
 
-    private var ribbonGloss: LinearGradient? {
-        func g(_ a: UInt32, _ b: UInt32) -> LinearGradient {
-            LinearGradient(colors: [Palette.rgb(a), Palette.rgb(b)], startPoint: .top, endPoint: .bottom)
-        }
+    private var ribbonFill: Color? {
         switch item.status {
-        case .listening: return g(0x4F9BF3, 0x1D64CF)
-        case .finished: return g(0x7CC35B, 0x3F8F25)
-        case .onHold: return g(0x9A9A9A, 0x5E5E5E)
+        case .listening: return Palette.accent
+        case .finished: return Color.black.opacity(0.6)
+        case .onHold: return Color.black.opacity(0.6)
         case .want: return nil
         }
     }

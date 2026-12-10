@@ -1,66 +1,53 @@
 import SwiftUI
 import UIKit
 
-// The app's chrome: flat storm-cloud bars with a gold hairline, plain gold bar
-// buttons, the tab bar, the search field, section titles, progress bars and
-// the slider. (Type names keep the "Classic" of the iOS 6 look they replaced.)
+// The app's chrome, after Saga: dark bars with warm off-white titles, amber
+// pills for the main action, the tab bar, the search field, section headings,
+// progress, sliders, segmented pills, empty states and list rows. (Some type
+// names keep the "Classic" of the iOS 6 look they replaced.)
 
 // MARK: - Navigation bar (UIKit appearance)
 
-/// Installs the navigation bar app-wide: the flat bar ground, a gold hairline
-/// under it and the title in the serif face. Call once at launch, before the
-/// first bar is created.
+/// Dark bars with warm off-white titles, installed app-wide. At rest the bar is
+/// clear, so a page's glow runs up under it; once content scrolls under it, it
+/// turns into the stage colour, frosted. Call once at launch.
 enum ClassicAppearance {
     static func apply() {
-        let appearance = UINavigationBarAppearance()
-        appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = UIColor(Palette.navBarTint)
-        appearance.shadowColor = UIColor(Palette.goldLine)
-        appearance.titleTextAttributes = titleAttributes(size: 17)
-
+        let text = UIColor(Palette.text)
+        func styled(_ appearance: UINavigationBarAppearance) -> UINavigationBarAppearance {
+            appearance.titleTextAttributes = [.foregroundColor: text,
+                                              .font: UIFont.systemFont(ofSize: 17, weight: .semibold)]
+            appearance.largeTitleTextAttributes = [.foregroundColor: text,
+                                                   .font: UIFont.systemFont(ofSize: 32, weight: .heavy)]
+            return appearance
+        }
+        let clear = UINavigationBarAppearance()
+        clear.configureWithTransparentBackground()
+        let scrolled = UINavigationBarAppearance()
+        scrolled.configureWithDefaultBackground()
+        scrolled.backgroundEffect = UIBlurEffect(style: .systemChromeMaterialDark)
+        scrolled.backgroundColor = UIColor(Palette.background).withAlphaComponent(0.82)
+        scrolled.shadowColor = UIColor.white.withAlphaComponent(0.06)
         let bar = UINavigationBar.appearance()
-        bar.standardAppearance = appearance
-        bar.compactAppearance = appearance
-        bar.scrollEdgeAppearance = appearance
-        bar.compactScrollEdgeAppearance = appearance
-        bar.prefersLargeTitles = false
-        bar.tintColor = UIColor(Palette.accent)
-    }
-
-    private static func titleAttributes(size: CGFloat) -> [NSAttributedString.Key: Any] {
-        [.foregroundColor: UIColor(Palette.text),
-         .font: UIFont.serif(size)]
+        bar.standardAppearance = styled(scrolled)
+        bar.compactAppearance = styled(scrolled.copy())
+        bar.scrollEdgeAppearance = styled(clear)
+        bar.compactScrollEdgeAppearance = styled(clear.copy())
+        bar.tintColor = text
     }
 }
 
 // MARK: - Back button
 
 extension View {
-    /// Replaces the system back chevron with the iOS 6 arrow-shaped bordered
-    /// button named after the previous screen. Apply to every pushed screen.
+    /// Pushed screens keep the system's back chevron, in the text colour.
+    /// (Kept as a seam: it once drew the iOS 6 arrow button.)
     func classicBackButton() -> some View {
-        modifier(ClassicBackButton())
+        self
     }
 }
 
-private struct ClassicBackButton: ViewModifier {
-    @Environment(\.dismiss) private var dismiss
-    @State private var title = String(localized: "Back")
-
-    func body(content: Content) -> some View {
-        content
-            .navigationBarBackButtonHidden(true)
-            .toolbar {
-                ClassicToolbarItem(.leading) {
-                    BackBarButton(title: title) { dismiss() }
-                }
-            }
-            .background(PreviousTitleReader { title = $0.isEmpty ? String(localized: "Back") : $0 })
-    }
-}
-
-/// The arrow-shaped back button, titled after the screen it returns to. Blue in
-/// navigation bars, black in the player's bar.
+/// A back chevron for screens that draw their own bar (the player).
 struct BackBarButton: View {
     let title: String
     var black = false
@@ -68,115 +55,52 @@ struct BackBarButton: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title).frame(maxWidth: 110)
+            Image(systemName: "chevron.down")
         }
-        .buttonStyle(ClassicBackButtonStyle(black: black))
+        .buttonStyle(CircleButtonStyle(size: 44))
         .accessibilityLabel("Back to \(title)")
-    }
-}
-
-/// The back button: a gold chevron and the previous screen's name, no bezel.
-private struct ClassicBackButtonStyle: ButtonStyle {
-    var black = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 3) {
-            Image(systemName: "chevron.left").font(.system(size: 17, weight: .medium))
-            configuration.label
-                .font(.helvetica(15, weight: .medium))
-                .lineLimit(1)
-                .truncationMode(.tail)
-        }
-        .foregroundStyle(black ? Palette.text : Palette.accent)
-        .opacity(configuration.isPressed ? 0.5 : 1)
-        .frame(minWidth: 44, minHeight: 44, alignment: .leading)
-        .contentShape(Rectangle())
-    }
-}
-
-/// Reads the title of the screen beneath this one in the navigation stack, for
-/// the back button's label.
-struct PreviousTitleReader: UIViewControllerRepresentable {
-    let onTitle: (String) -> Void
-
-    func makeUIViewController(context: Context) -> Probe { Probe(onTitle: onTitle) }
-    func updateUIViewController(_ probe: Probe, context: Context) {}
-
-    final class Probe: UIViewController {
-        let onTitle: (String) -> Void
-        init(onTitle: @escaping (String) -> Void) {
-            self.onTitle = onTitle
-            super.init(nibName: nil, bundle: nil)
-        }
-        required init?(coder: NSCoder) { fatalError() }
-
-        override func viewWillAppear(_ animated: Bool) {
-            super.viewWillAppear(animated)
-            guard let nav = navigationController else { return }
-            // The stack entry hosting this probe is one of its ancestors.
-            var ancestor: UIViewController? = self
-            while let vc = ancestor, !nav.viewControllers.contains(vc) { ancestor = vc.parent }
-            guard let screen = ancestor, let i = nav.viewControllers.firstIndex(of: screen), i > 0
-            else { return }
-            onTitle(nav.viewControllers[i - 1].navigationItem.title ?? "")
-        }
     }
 }
 
 // MARK: - Title
 
-/// A bar title in the serif face, shrinking before it gives up and truncates.
+/// A bar title, shrinking before it gives up and truncates.
 struct ClassicTitle: View {
     let title: String
     init(_ title: String) { self.title = title }
 
-    /// Room kept clear on each side for the bar buttons ("Back", "Now
-    /// Playing"); the title stays centered between them.
-    static let sideClearance: CGFloat = 100
+    /// Room kept clear on each side for the bar buttons.
+    static let sideClearance: CGFloat = 70
 
     var body: some View {
         Text(title)
-            .font(.serif(fixed: 17))
+            .font(.system(size: 17, weight: .semibold))
             .foregroundStyle(Palette.text)
             .lineLimit(1)
-            .minimumScaleFactor(0.7)
+            .minimumScaleFactor(0.8)
             .truncationMode(.tail)
-            // The principal item isn't held between the bar buttons, so a long
-            // title would run over them; past the room it shrinks, then cuts
-            // with "…", as UINavigationBar did.
             .frame(maxWidth: max(Self.barWidth - 2 * Self.sideClearance, 0))
             .accessibilityAddTraits(.isHeader)
     }
 
-    /// The navigation bar spans the window's screen.
     @MainActor private static var barWidth: CGFloat {
         (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.screen.bounds.width ?? 390
     }
 }
 
 extension View {
-    /// A tab's own title, as Home sets its name: on the left, at the top of
-    /// the type scale. Screens pushed onto a tab keep theirs centred, between
-    /// "Back" and the bar's buttons.
+    /// A tab's own title: large and heavy over the list, folding into the bar
+    /// as the list scrolls. Screens pushed onto a tab keep theirs inline.
     func rootNavigationTitle(_ title: LocalizedStringKey) -> some View {
         navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Text(title)
-                        .font(.serif(fixed: 20))
-                        .foregroundStyle(Palette.text)
-                        .lineLimit(1)
-                        .accessibilityAddTraits(.isHeader)
-                }
-                ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
-            }
+            .navigationBarTitleDisplayMode(.large)
     }
 
-    /// `navigationTitle` for titles that may run long (books, people, genres):
-    /// the bar shows a `ClassicTitle`, which shrinks to fit.
+    /// `navigationTitle` for titles that may run long (topics, lecturers):
+    /// inline, shrinking to fit.
     func classicNavigationTitle(_ title: String) -> some View {
         navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .principal) { ClassicTitle(title) } }
     }
 }
@@ -184,13 +108,12 @@ extension View {
 // MARK: - Bar edges
 
 enum BarMetrics {
-    /// iOS 6 kept bar buttons 5pt from the screen edge. The hand-drawn bars
-    /// (player, shelf, search) pad by this; system bars get `ClassicToolbarItem`.
-    static let edgeInset: CGFloat = 5
+    /// The hand-drawn bars (player, shelf, search) pad by this.
+    static let edgeInset: CGFloat = 16
 }
 
-/// A navigation-bar item on iOS 6's grid: placed on `edge` and moved out from
-/// the modern bar's 16pt margin to `BarMetrics.edgeInset`. Use it for every bar item.
+/// A navigation-bar item on `edge`. (Kept as a seam: it once moved items out
+/// to iOS 6's 5pt margin.)
 struct ClassicToolbarItem<Content: View>: ToolbarContent {
     let edge: HorizontalEdge
     @ViewBuilder var content: Content
@@ -201,46 +124,20 @@ struct ClassicToolbarItem<Content: View>: ToolbarContent {
     }
 
     var body: some ToolbarContent {
-        let shift = 16 - BarMetrics.edgeInset
-        ToolbarItem(placement: edge == .leading ? .topBarLeading : .topBarTrailing) {
-            content.offset(x: edge == .leading ? -shift : shift)
-        }
+        ToolbarItem(placement: edge == .leading ? .topBarLeading : .topBarTrailing) { content }
     }
 }
 
 // MARK: - Buttons
 
-/// Which bar a bordered button sits on; each bar had its own bezel artwork.
+/// Which bar a bar button sits on. Only `done` still looks different (bold).
 enum BarButtonSkin {
-    /// Blue-grey (navigation bars).
-    case blue
-    /// Bright blue "Done".
-    case done
-    /// Black (the player).
-    case black
-    /// Newsstand's translucent bezel over wood (the shelf).
-    case wood
-
-    fileprivate func image(pressed: Bool) -> String {
-        switch self {
-        case .blue: pressed ? "NavButtonPressed" : "NavButton"
-        case .done: pressed ? "NavDonePressed" : "NavDone"
-        case .black: pressed ? "BlackButtonPressed" : "BlackButton"
-        case .wood: pressed ? "ShelfButtonPressed" : "ShelfButton"
-        }
-    }
-
-    /// The bezel stretched to its frame: 5pt rounded caps either side.
-    func bezel(pressed: Bool = false) -> Image {
-        .classic(image(pressed: pressed), leading: 5, trailing: 5)
-    }
+    case blue, done, black, wood
 }
 
-/// A bordered bar button: the small glossy bezel iOS 6 put around every
-/// navigation-bar item.
+/// A bar button: plain words or a glyph in the text colour.
 struct ClassicBarButtonStyle: ButtonStyle {
     var skin = BarButtonSkin.blue
-    /// Off for full-colour artwork that carries its own emboss.
     var engraved = true
 
     func makeBody(configuration: Configuration) -> some View {
@@ -250,8 +147,7 @@ struct ClassicBarButtonStyle: ButtonStyle {
     }
 }
 
-/// A bar button: plain gold words or glyph, no bezel; "Done" in bold. Also
-/// used by controls that aren't `Button`s.
+/// A bar button's look, also used by controls that aren't `Button`s.
 struct BarBezel<Label: View>: View {
     var skin = BarButtonSkin.blue
     var pressed = false
@@ -261,11 +157,9 @@ struct BarBezel<Label: View>: View {
 
     var body: some View {
         label
-            .font(.helvetica(15, weight: skin == .done ? .bold : .medium))
-            .imageScale(.large)
-            .foregroundStyle(skin == .black ? Palette.text : Palette.accent)
+            .font(.system(size: 17, weight: skin == .done ? .bold : .regular))
+            .foregroundStyle(skin == .done ? Palette.accent : Palette.text)
             .lineLimit(1)
-            .padding(.horizontal, 6)
             .frame(minWidth: 44, minHeight: 44)
             .opacity(isEnabled ? (pressed ? 0.5 : 1) : 0.4)
             .contentShape(Rectangle())
@@ -273,51 +167,60 @@ struct BarBezel<Label: View>: View {
 }
 
 extension ButtonStyle where Self == ClassicBarButtonStyle {
-    /// Blue-grey bordered bar button (navigation bars).
     static var classicBar: ClassicBarButtonStyle { ClassicBarButtonStyle() }
-    /// Black bordered button (the player's bars).
     static var classicBlackBar: ClassicBarButtonStyle { ClassicBarButtonStyle(skin: .black) }
-    /// Newsstand's bezel (the bookshelf header).
     static var classicWoodBar: ClassicBarButtonStyle { ClassicBarButtonStyle(skin: .wood) }
 }
 
-/// Large rounded glossy buttons: the blue call to action and the white secondary.
-struct ClassicButtonStyle: ButtonStyle {
-    enum Kind { case blue, white }
-    var kind: Kind = .blue
+/// The big buttons: `.primaryPill` is the one thing to do on a screen (amber,
+/// dark label); `.secondaryPill` sits beside it.
+struct PillButtonStyle: ButtonStyle {
+    enum Kind { case primary, secondary }
+    var kind: Kind = .primary
+    var height: CGFloat = 50
 
     func makeBody(configuration: Configuration) -> some View {
-        ClassicButtonBody(kind: kind, pressed: configuration.isPressed) { configuration.label }
+        PillBody(kind: kind, height: height, pressed: configuration.isPressed) { configuration.label }
     }
 }
 
-/// The big buttons: saffron for the main action, a gold-ruled outline for the
-/// rest. Square-cornered (2pt).
-private struct ClassicButtonBody<Label: View>: View {
-    let kind: ClassicButtonStyle.Kind
+private struct PillBody<Label: View>: View {
+    let kind: PillButtonStyle.Kind
+    let height: CGFloat
     let pressed: Bool
     @ViewBuilder var label: Label
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.buttonsFillWidth) private var fills
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 2)
         label
             .frame(maxWidth: fills ? .infinity : nil)
-            .foregroundStyle(kind == .blue ? Palette.onSaffron : Palette.text)
-            .font(.helvetica(15, weight: .semibold))
+            .font(.app(.body, weight: .bold))
+            .foregroundStyle(kind == .primary ? Palette.onAccent : Palette.text)
+            .lineLimit(1)
             .minimumScaleFactor(fills ? 0.85 : 1)
-            .padding(.horizontal, fills ? 8 : 16)
-            .frame(minHeight: 44)
-            .background {
-                switch kind {
-                case .blue: shape.fill(Palette.saffron)
-                case .white: shape.strokeBorder(Palette.goldLine, lineWidth: 1)
-                }
-            }
-            .opacity(isEnabled ? (pressed ? 0.7 : 1) : 0.5)
-            .contentShape(shape)
+            .padding(.horizontal, fills ? 12 : 20)
+            .frame(minHeight: height)
+            .background(Capsule().fill(kind == .primary ? Palette.accent : Color.white.opacity(0.1)))
+            .opacity(isEnabled ? (pressed ? 0.75 : 1) : 0.4)
+            .scaleEffect(pressed ? 0.97 : 1)
+            .animation(.snappy(duration: 0.15), value: pressed)
+            .contentShape(Capsule())
     }
+}
+
+extension ButtonStyle where Self == PillButtonStyle {
+    static var primaryPill: PillButtonStyle { PillButtonStyle(kind: .primary) }
+    static var secondaryPill: PillButtonStyle { PillButtonStyle(kind: .secondary) }
+}
+
+/// The old names for the pills: `classicBlue` the amber one, `classicWhite`
+/// the quiet one.
+typealias ClassicButtonStyle = PillButtonStyle
+
+extension ButtonStyle where Self == PillButtonStyle {
+    static var classicBlue: PillButtonStyle { PillButtonStyle(kind: .primary, height: 44) }
+    static var classicWhite: PillButtonStyle { PillButtonStyle(kind: .secondary, height: 44) }
 }
 
 extension EnvironmentValues {
@@ -325,43 +228,66 @@ extension EnvironmentValues {
     @Entry var buttonsFillWidth = false
 }
 
-extension ButtonStyle where Self == ClassicButtonStyle {
-    static var classicBlue: ClassicButtonStyle { ClassicButtonStyle(kind: .blue) }
-    static var classicWhite: ClassicButtonStyle { ClassicButtonStyle(kind: .white) }
+/// A round icon button on a translucent disc (the topic page's shelf and
+/// download, the player's tools).
+struct CircleButtonStyle: ButtonStyle {
+    var size: CGFloat = 50
+    var fill: Color = .white.opacity(0.1)
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.ui(19, weight: .semibold))
+            .foregroundStyle(Palette.text)
+            .frame(width: size, height: size)
+            .background(Circle().fill(fill))
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+            .contentShape(Circle())
+    }
+}
+
+extension ButtonStyle where Self == CircleButtonStyle {
+    static var circle: CircleButtonStyle { CircleButtonStyle() }
+}
+
+/// A borderless glyph that dips under the finger (transport keys).
+struct PressStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.3)
+            .scaleEffect(configuration.isPressed ? 0.9 : 1)
+            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+    }
 }
 
 // MARK: - Section headers and footers
 
-/// The title over a section of a plain list: small tracked capitals over a
-/// gold hairline, on the list's ground (it sticks while the section scrolls).
+/// A section's heading in a plain list: bold, on the stage, staying put while
+/// its rows scroll under it.
 struct PlainSectionHeader: View {
     let title: String
 
     var body: some View {
-        Text(title.uppercased())
-            .font(.label)
-            .tracking(2)
-            .foregroundStyle(Palette.secondaryText)
+        Text(title)
+            .font(.app(.title3, weight: .bold))
+            .foregroundStyle(Palette.text)
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, SectionBandInk.inset)
-            .padding(.top, 22)
-            .padding(.bottom, 9)
-            .background(Palette.cell)
-            .overlay(alignment: .bottom) {
-                Palette.goldLine.frame(height: 1).padding(.horizontal, SectionBandInk.inset)
-            }
+            .padding(.horizontal, RowMetrics.margin)
+            .padding(.top, 18)
+            .padding(.bottom, 8)
+            .background(Palette.background)
             .listRowInsets(EdgeInsets())
             .textCase(nil)
     }
 }
 
-/// The section title's margins.
-private enum SectionBandInk {
-    static let inset: CGFloat = RowMetrics.margin
-}
+typealias ListHeader = PlainSectionHeader
 
-/// A word at the right end of a section title ("Clear", "Filter"). Overlay it
+/// A word at the right end of a section title ("Clear", "All"). Overlay it
 /// on a `PlainSectionHeader`.
 struct SectionHeaderButton: View {
     let title: String
@@ -369,31 +295,31 @@ struct SectionHeaderButton: View {
 
     var body: some View {
         Button(title, action: action)
-            .font(.helvetica(12, weight: .semibold))
-            .buttonStyle(.plain)
+            .font(.app(.subheadline, weight: .semibold))
             .foregroundStyle(Palette.accent)
-            .padding(.trailing, SectionBandInk.inset)
-            .padding(.top, 13)
+            .buttonStyle(.plain)
+            .padding(.trailing, RowMetrics.margin)
+            .padding(.top, 10)
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
     }
 }
 
-/// A grouped-table section title: small tracked capitals.
+/// A grouped section's title, small and quiet over its panel.
 struct GroupHeader: View {
     let title: String
     init(_ title: String) { self.title = title }
 
     var body: some View {
         Text(title.uppercased())
-            .font(.label)
-            .tracking(2)
+            .font(.app(.footnote, weight: .semibold))
+            .tracking(0.6)
             .foregroundStyle(Palette.secondaryText)
             .textCase(nil)
     }
 }
 
-/// A grouped-table footnote, on the same left edge as the section titles.
+/// A grouped section's footnote.
 struct GroupFooter: View {
     let text: String
     init(_ text: String) { self.text = text }
@@ -407,25 +333,24 @@ struct GroupFooter: View {
     }
 }
 
-/// A settings row: the title on the left, the value in grey on the right.
+/// A settings row: the title, then its value in grey on the right.
 struct ValueRow: View {
     let title: String
     let value: String
 
     var body: some View {
         HStack {
-            Text(title).font(.groupedLabel).rowForeground(Palette.text)
+            Text(title).font(.groupedLabel).foregroundStyle(Palette.text)
             Spacer(minLength: 8)
-            Text(value).font(.groupedValue).rowForeground(Palette.secondaryText).lineLimit(1)
+            Text(value).font(.groupedValue).foregroundStyle(Palette.secondaryText).lineLimit(1)
         }
     }
 }
 
 // MARK: - Tab bar
 
-/// The tab bar: the bars' flat ground under a gold hairline, thin glyphs and
-/// small labels, the selected tab in gold. Tapping the selected tab again pops
-/// it to its root.
+/// The tab bar: five glyphs on the stage, the selected one lit in warm white
+/// and filled. Tapping the selected tab again pops it to its root.
 struct ClassicTabBar: View {
     @Binding var selection: SidebarTab
     var reselect: (SidebarTab) -> Void
@@ -433,143 +358,33 @@ struct ClassicTabBar: View {
     var body: some View {
         HStack(spacing: 0) {
             ForEach(SidebarTab.allCases) { tab in
+                let on = selection == tab
                 Button {
-                    if selection == tab { reselect(tab) } else { selection = tab }
+                    if on { reselect(tab) } else { selection = tab }
                 } label: {
-                    TabItem(tab: tab, selected: selection == tab)
+                    VStack(spacing: 3) {
+                        Image(systemName: tab.symbol)
+                            .font(.ui(20, weight: on ? .semibold : .regular))
+                            .symbolVariant(on ? .fill : .none)
+                            .frame(height: 26)
+                        Text(tab.title)
+                            .font(.ui(10, weight: .semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .foregroundStyle(on ? Palette.text : Palette.secondaryText.opacity(0.8))
+                    .frame(maxWidth: .infinity, minHeight: 49)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(tab.title)
-                .accessibilityAddTraits(selection == tab ? .isSelected : [])
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .frame(height: 52)
-        .background { Palette.navBarTint.ignoresSafeArea(edges: .bottom) }
-        .overlay(alignment: .top) { Palette.goldLine.frame(height: 1) }
-    }
-
-    private struct TabItem: View {
-        let tab: SidebarTab
-        let selected: Bool
-
-        var body: some View {
-            VStack(spacing: 4) {
-                Image(systemName: tab.symbol)
-                    .font(.system(size: 21, weight: .light))
-                    .frame(height: 24)
-                Text(tab.title)
-                    .font(.helvetica(10, weight: .semibold))
-                    .tracking(0.3)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .foregroundStyle(selected ? Palette.accent : Palette.secondaryText)
-            .padding(.top, 4)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .contentShape(Rectangle())
-        }
-    }
-}
-
-/// What a tab bar item shows: a UIKit template image, or a drawn glyph where
-/// iOS 6 had no system item to borrow.
-enum TabIcon {
-    case classic(String)
-    case gear
-    case home
-    case lecturer
-}
-
-/// A house for the Home tab: a pitched roof with its chimney over the walls,
-/// the door cut out.
-struct TabHouse: Shape {
-    func path(in r: CGRect) -> Path {
-        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + r.width * x, y: r.minY + r.height * y) }
-        var p = Path()
-        // Roof, eaves overhanging the walls.
-        p.move(to: pt(0.5, 0.02))
-        p.addLine(to: pt(1.0, 0.48))
-        p.addLine(to: pt(0.9, 0.48))
-        p.addLine(to: pt(0.9, 1.0))
-        p.addLine(to: pt(0.1, 1.0))
-        p.addLine(to: pt(0.1, 0.48))
-        p.addLine(to: pt(0.0, 0.48))
-        p.closeSubpath()
-        // Chimney, standing on the roof's slope (not overlapping it, which
-        // the even-odd fill would cut out).
-        p.move(to: pt(0.7, 0.08))
-        p.addLine(to: pt(0.83, 0.08))
-        p.addLine(to: pt(0.83, 0.325))
-        p.addLine(to: pt(0.7, 0.205))
-        p.closeSubpath()
-        // Door.
-        p.addRoundedRect(in: CGRect(origin: pt(0.4, 0.62), size: CGSize(width: r.width * 0.2, height: r.height * 0.38)),
-                         cornerSize: CGSize(width: 1.5, height: 1.5))
-        return p
-    }
-}
-
-/// A lecturer for the Lecturers tab, after Music's Artists glyph: a figure in
-/// profile, speaking into a microphone on its stand.
-struct TabLecturer: Shape {
-    func path(in r: CGRect) -> Path {
-        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + r.width * x, y: r.minY + r.height * y) }
-        let w = r.width, h = r.height
-        var p = Path()
-        // Head, a little forward of the shoulders, on a neck.
-        p.addEllipse(in: CGRect(origin: pt(0.5, 0.06), size: CGSize(width: w * 0.3, height: h * 0.36)))
-        p.addRect(CGRect(origin: pt(0.6, 0.36), size: CGSize(width: w * 0.14, height: h * 0.12)))
-        // Shoulders and chest.
-        p.move(to: pt(0.38, 1.0))
-        p.addCurve(to: pt(0.64, 0.44), control1: pt(0.38, 0.68), control2: pt(0.48, 0.44))
-        p.addCurve(to: pt(1.0, 1.0), control1: pt(0.88, 0.44), control2: pt(1.0, 0.66))
-        p.closeSubpath()
-        // Microphone at the mouth: a rounded head tilted up toward it…
-        let mic = Path(roundedRect: CGRect(x: -w * 0.1, y: -h * 0.055, width: w * 0.2, height: h * 0.11),
-                       cornerRadius: h * 0.055)
-        p.addPath(mic.applying(CGAffineTransform(rotationAngle: -.pi / 5)
-            .concatenating(CGAffineTransform(translationX: r.minX + w * 0.4, y: r.minY + h * 0.34))))
-        // …its arm slanting down to the stand, the stand and its foot.
-        var arm = Path()
-        arm.move(to: pt(0.34, 0.39))
-        arm.addLine(to: pt(0.37, 0.42))
-        arm.addLine(to: pt(0.24, 0.56))
-        arm.addLine(to: pt(0.21, 0.53))
-        arm.closeSubpath()
-        p.addPath(arm)
-        p.addRect(CGRect(origin: pt(0.2, 0.53), size: CGSize(width: w * 0.05, height: h * 0.42)))
-        p.addRoundedRect(in: CGRect(origin: pt(0.08, 0.93), size: CGSize(width: w * 0.29, height: h * 0.07)),
-                         cornerSize: CGSize(width: 1, height: 1))
-        return p
-    }
-}
-
-/// A gear for the Settings tab, solid with a round hole, in the weight of
-/// UIKit's tab templates (there is no system Settings item to borrow).
-struct TabGear: Shape {
-    var teeth = 8
-
-    func path(in rect: CGRect) -> Path {
-        let c = CGPoint(x: rect.midX, y: rect.midY)
-        let r = min(rect.width, rect.height) / 2
-        let outer = r, inner = r * 0.74, hole = r * 0.3
-        let step = 2 * Double.pi / Double(teeth)
-        func point(_ radius: CGFloat, _ angle: Double) -> CGPoint {
-            CGPoint(x: c.x + radius * CGFloat(cos(angle)), y: c.y + radius * CGFloat(sin(angle)))
-        }
-        var p = Path()
-        for i in 0..<teeth {
-            let a = Double(i) * step - .pi / 2
-            if i == 0 { p.move(to: point(inner, a - step * 0.3)) }
-            p.addLine(to: point(outer, a - step * 0.2))
-            p.addLine(to: point(outer, a + step * 0.2))
-            p.addLine(to: point(inner, a + step * 0.3))
-            p.addArc(center: c, radius: inner, startAngle: .radians(a + step * 0.3),
-                     endAngle: .radians(a + step * 0.7), clockwise: false)
-        }
-        p.closeSubpath()
-        p.addEllipse(in: CGRect(x: c.x - hole, y: c.y - hole, width: hole * 2, height: hole * 2))
-        return p
+        .padding(.horizontal, 6)
+        .padding(.top, 4)
+        .frame(height: 52, alignment: .top)
+        .background(Palette.background.ignoresSafeArea(edges: .bottom))
     }
 }
 
@@ -604,7 +419,7 @@ struct ClassicSearchBar<Scope: View>: View {
             HStack(spacing: 6) {
                 magnifier
                 TextField(prompt, text: $text, prompt: Text(prompt).foregroundStyle(Palette.secondaryText))
-                    .font(.helvetica(16))
+                    .font(.app(.body))
                     .foregroundStyle(Palette.text)
                     .tint(Palette.accent)
                     .focused($focused)
@@ -625,18 +440,20 @@ struct ClassicSearchBar<Scope: View>: View {
                     focused = false
                     if let onCancel { onCancel() } else { text = "" }
                 }
-                .buttonStyle(.classicBar)
+                .font(.app(.body, weight: .semibold))
+                .foregroundStyle(Palette.accent)
+                .buttonStyle(.plain)
                 .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         } scope: {
             scope
         }
-        .animation(.easeInOut(duration: 0.25), value: focused)
+        .animation(.snappy(duration: 0.25), value: focused)
         // Standing in for the navigation bar, it carries the bar's ground up
         // under the status bar.
         .background(alignment: .top) {
             if onCancel != nil {
-                Palette.navBarTint.ignoresSafeArea(edges: .top).frame(height: 0)
+                Palette.background.ignoresSafeArea(edges: .top).frame(height: 0)
             }
         }
         .onAppear { if autofocus { focused = true } }
@@ -644,7 +461,7 @@ struct ClassicSearchBar<Scope: View>: View {
 
     private var magnifier: some View {
         Image(systemName: "magnifyingglass")
-            .font(.system(size: 15, weight: .regular))
+            .font(.ui(16, weight: .semibold))
             .foregroundStyle(Palette.secondaryText)
     }
 }
@@ -678,8 +495,8 @@ struct SearchBarLink<Accessory: View, Scope: View>: View {
             // A button, not a link: in a list a link would grow a chevron.
             Button { router.push(SearchRoute()) } label: {
                 HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass").font(.system(size: 15))
-                    Text(prompt).font(.helvetica(16)).lineLimit(1)
+                    Image(systemName: "magnifyingglass").font(.ui(16, weight: .semibold))
+                    Text(prompt).font(.app(.body)).lineLimit(1)
                     Spacer(minLength: 0)
                 }
                 .foregroundStyle(Palette.secondaryText)
@@ -734,50 +551,51 @@ private struct SearchStrip<Content: View, Accessory: View, Scope: View>: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            HStack(spacing: 6) {
+            HStack(spacing: 10) {
                 content
                     .padding(.horizontal, 12)
-                    .frame(height: 40)
-                    .background {
-                        RoundedRectangle(cornerRadius: 2).fill(Palette.panel)
-                            .overlay { RoundedRectangle(cornerRadius: 2).strokeBorder(Palette.goldLine, lineWidth: 1) }
-                    }
+                    .frame(height: 42)
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.surface))
                 accessory
             }
             scope
         }
         .padding(.horizontal, RowMetrics.margin)
-        .padding(.vertical, 8)
-        .background(Palette.cell)
+        .padding(.vertical, 6)
+        .background(Palette.background)
     }
 }
 
 // MARK: - Progress and sliders
 
-/// A progress line: a faint track with the gold fill, 2pt thick, centred in
-/// its frame.
+/// A thin progress line: a faint track with the amber fill, centred in its
+/// frame.
 struct ClassicProgressBar: View {
     let value: Double
     var height: CGFloat = 9
+    var thickness: CGFloat = 4
+    var fill: Color = Palette.accent
 
     var body: some View {
         GeometryReader { geo in
             let fraction = min(max(value, 0), 1)
             ZStack(alignment: .leading) {
-                Palette.separator
-                Palette.accent.frame(width: geo.size.width * fraction)
+                Capsule().fill(.white.opacity(0.14))
+                if fraction > 0 {
+                    Capsule().fill(fill).frame(width: max(thickness, geo.size.width * fraction))
+                }
             }
-            .frame(height: 2)
+            .frame(height: thickness)
             .frame(maxHeight: .infinity)
         }
-        .frame(height: height)
+        .frame(height: max(height, thickness))
         .accessibilityElement()
         .accessibilityValue(formatPercent(value))
     }
 }
 
-/// A slider: a thin track, the gold run behind a small gold knob. The
-/// Now Playing scrubber draws the same, a touch heavier.
+/// A slider drawn as a progress line that thickens under the finger; the
+/// player's scrubber and the vinyl volume.
 struct ChromeSlider: View {
     enum Style { case standard, nowPlaying }
 
@@ -790,34 +608,51 @@ struct ChromeSlider: View {
     var onEditingChanged: (Bool) -> Void = { _ in }
 
     @State private var dragging = false
+    /// What the current touch turned out to be. A slider inside a scroll view
+    /// sees every vertical swipe too: those are left to the scroll, and only a
+    /// sideways drag or a tap moves the value.
+    @State private var touch: Touch = .undecided
+    private enum Touch { case undecided, sliding, scrolling }
 
     var body: some View {
         GeometryReader { geo in
-            let knob: CGFloat = style == .nowPlaying ? 12 : 14
             let span = range.upperBound - range.lowerBound
+            let valueAt = { (x: CGFloat) in range.lowerBound + span * min(max(x / max(geo.size.width, 1), 0), 1) }
             let fraction = span > 0 ? min(max((value - range.lowerBound) / span, 0), 1) : 0
-            let usable = geo.size.width - knob
-            let x: CGFloat = knob / 2 + usable * fraction
+            let thickness: CGFloat = dragging ? 10 : 6
+            let fill = style == .nowPlaying ? Palette.text : Palette.accent
             ZStack(alignment: .leading) {
-                Palette.separator.frame(height: 2)
-                Palette.accent.frame(width: x, height: 2)
-                Circle().fill(Palette.accent)
-                    .frame(width: knob, height: knob)
-                    .scaleEffect(dragging ? 1.35 : 1)
-                    .offset(x: x - knob / 2)
+                Capsule().fill(.white.opacity(0.18))
+                Capsule().fill(fill).frame(width: max(thickness, geo.size.width * fraction))
             }
+            .frame(height: thickness)
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
+            .animation(.snappy(duration: 0.2), value: dragging)
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { g in
-                        if !dragging { withAnimation(.easeOut(duration: 0.15)) { dragging = true }; onEditingChanged(true) }
-                        let f = min(max((g.location.x - knob / 2) / max(usable, 1), 0), 1)
-                        onChange(range.lowerBound + span * f)
+                        if touch == .undecided {
+                            let w = abs(g.translation.width), h = abs(g.translation.height)
+                            guard max(w, h) >= 4 else { return }
+                            touch = w >= h ? .sliding : .scrolling
+                            if touch == .sliding { dragging = true; onEditingChanged(true) }
+                        }
+                        if touch == .sliding { onChange(valueAt(g.location.x)) }
                     }
-                    .onEnded { _ in
-                        withAnimation(.easeOut(duration: 0.15)) { dragging = false }
-                        onEditingChanged(false)
+                    .onEnded { g in
+                        switch touch {
+                        case .undecided:   // a tap: jump there
+                            onEditingChanged(true)
+                            onChange(valueAt(g.location.x))
+                            onEditingChanged(false)
+                        case .sliding:
+                            dragging = false
+                            onEditingChanged(false)
+                        case .scrolling:
+                            break
+                        }
+                        touch = .undecided
                     }
             )
         }
@@ -827,28 +662,33 @@ struct ChromeSlider: View {
 
 // MARK: - Segmented control
 
-/// A segmented control: square segments ruled in a hairline, the selected
-/// one tinted gold.
+/// A segmented control: pills on a dark track, the selected one raised.
 struct ClassicSegmentedControl<Value: Hashable>: View {
     let options: [(value: Value, title: String)]
     @Binding var selection: Value
     var skin = BarButtonSkin.wood
+    @Namespace private var pill
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(Array(options.enumerated()), id: \.offset) { i, option in
+            ForEach(Array(options.enumerated()), id: \.offset) { _, option in
                 let on = option.value == selection
-                Button { selection = option.value } label: {
+                Button {
+                    withAnimation(.snappy(duration: 0.25)) { selection = option.value }
+                } label: {
                     Text(option.title)
-                        .font(.helvetica(12, weight: on ? .semibold : .medium))
+                        .font(.app(.subheadline, weight: on ? .bold : .semibold))
                         .foregroundStyle(on ? Palette.text : Palette.secondaryText)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.75)
+                        .minimumScaleFactor(0.8)
                         .padding(.horizontal, 6)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background { if on { Palette.accent.opacity(0.14) } }
-                        .overlay(alignment: .leading) {
-                            if i > 0 { Palette.goldLine.frame(width: 1) }
+                        .frame(maxWidth: .infinity, minHeight: 36)
+                        .background {
+                            if on {
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .fill(.white.opacity(0.14))
+                                    .matchedGeometryEffect(id: "pill", in: pill)
+                            }
                         }
                         .contentShape(Rectangle())
                 }
@@ -856,13 +696,12 @@ struct ClassicSegmentedControl<Value: Hashable>: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .frame(height: 34)
-        .overlay { RoundedRectangle(cornerRadius: 2).strokeBorder(Palette.goldLine, lineWidth: 1) }
-        .clipShape(RoundedRectangle(cornerRadius: 2))
+        .padding(4)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.white.opacity(0.07)))
     }
 }
 
-/// "Edit" / "Done" in a bordered bar button, toggling the list's edit mode.
+/// "Edit" / "Done" as a bar button, toggling the list's edit mode.
 struct ClassicEditButton: View {
     @Environment(\.editMode) private var editMode
 
@@ -877,16 +716,17 @@ struct ClassicEditButton: View {
 
 // MARK: - Activity indicator
 
-/// The activity indicator, in grey (white on dark artwork), large when asked.
+/// A spinner in grey (white on artwork), large when asked.
 struct ClassicSpinner: View {
     enum Style { case gray, white, whiteLarge }
 
     var style = Style.gray
+    var color: Color? = nil
 
     var body: some View {
         ProgressView()
             .controlSize(style == .whiteLarge ? .large : .regular)
-            .tint(style == .gray ? Palette.secondaryText : .white)
+            .tint(color ?? (style == .gray ? Palette.secondaryText : .white))
             .accessibilityLabel("Loading")
     }
 }
@@ -917,41 +757,48 @@ struct ClassicSwitch: View {
 
 // MARK: - Empty states
 
-/// An empty or failed screen: no glyph, a title in the serif face and a line
-/// of explanation in grey, centred where the rows would be.
+/// An empty or failed screen: a soft glyph, a title and a line of explanation,
+/// centred where the rows would be, with room for a button.
 struct ClassicEmptyState<Actions: View>: View {
     let title: String
     var message: String?
+    var symbol: String?
     var onPinstripe = false
-    /// Overrides the ink, for other backgrounds (the shelf's maple).
+    /// Overrides the ink, for other backgrounds.
     var color: Color?
     @ViewBuilder var actions: Actions
 
-    init(_ title: String, message: String? = nil, onPinstripe: Bool = false, color: Color? = nil,
-         @ViewBuilder actions: () -> Actions = { EmptyView() }) {
+    init(_ title: String, message: String? = nil, symbol: String? = nil, onPinstripe: Bool = false,
+         color: Color? = nil, @ViewBuilder actions: () -> Actions = { EmptyView() }) {
         self.title = title
         self.message = message
+        self.symbol = symbol
         self.onPinstripe = onPinstripe
         self.color = color
         self.actions = actions()
     }
 
     var body: some View {
-        let color = color ?? Palette.secondaryText
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
+            if let symbol {
+                Image(systemName: symbol)
+                    .font(.ui(40, weight: .light))
+                    .foregroundStyle(Palette.secondaryText)
+                    .padding(.bottom, 6)
+            }
             Text(title)
-                .font(.serif(22))
-                .foregroundStyle(self.color ?? Palette.text)
+                .font(.app(.title3, weight: .bold))
+                .foregroundStyle(color ?? Palette.text)
             if let message {
                 Text(message)
                     .font(.app(.subheadline))
-                    .foregroundStyle(color)
+                    .foregroundStyle(color ?? Palette.secondaryText)
             }
             actions
-                .padding(.top, 10)
+                .padding(.top, 8)
         }
         .multilineTextAlignment(.center)
-        .padding(.horizontal, 30)
+        .padding(.horizontal, 32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
@@ -959,7 +806,8 @@ struct ClassicEmptyState<Actions: View>: View {
 extension ClassicEmptyState where Actions == EmptyView {
     /// A search or filter that matched nothing.
     static var noResults: Self {
-        Self(String(localized: "No Results"), message: String(localized: "Try a different search"))
+        Self(String(localized: "No Results"), message: String(localized: "Try a different search"),
+             symbol: "magnifyingglass")
     }
 }
 
@@ -968,8 +816,9 @@ struct LoadFailedState: View {
     let retry: () async -> Void
 
     var body: some View {
-        ClassicEmptyState(String(localized: "Couldn’t Load"), message: String(localized: "Check your connection")) {
-            Button("Try Again") { Task { await retry() } }.buttonStyle(.classicWhite)
+        ClassicEmptyState(String(localized: "Couldn’t Load"), message: String(localized: "Check your connection"),
+                          symbol: "wifi.exclamationmark") {
+            Button("Try Again") { Task { await retry() } }.buttonStyle(.secondaryPill)
         }
     }
 }
@@ -1045,9 +894,9 @@ struct ZebraRowBackground: View {
     @Environment(\.displayScale) private var scale
 
     var body: some View {
-        Palette.cell
+        Palette.background
             .overlay(alignment: .bottom) {
-                Palette.separator.frame(height: 1 / scale).padding(.horizontal, RowMetrics.margin)
+                Palette.separator.frame(height: 1 / scale).padding(.leading, RowMetrics.margin)
             }
     }
 }
@@ -1099,11 +948,11 @@ private struct RowDisclosure: View {
 private func rowBackground(_ on: Bool, track: RowStripe?) -> some View {
     Group {
         if on {
-            Palette.cell.overlay(Palette.accent.opacity(0.12))
+            Palette.surfaceHigh
         } else if let track {
             ZebraRowBackground(stripe: track)
         } else {
-            Palette.cell
+            Palette.background
         }
     }
 }
@@ -1230,10 +1079,10 @@ private struct RowForeground: ViewModifier {
 }
 
 extension Image {
-    /// A glyph standing as a bar button: gold, 44pt square.
+    /// A glyph standing as a bar button: in the text colour, 44pt square.
     func barGlyph() -> some View {
-        font(.system(size: 18, weight: .light))
-            .foregroundStyle(Palette.accent)
+        font(.system(size: 17, weight: .semibold))
+            .foregroundStyle(Palette.text)
             .frame(width: 40, height: 44)
             .contentShape(Rectangle())
     }

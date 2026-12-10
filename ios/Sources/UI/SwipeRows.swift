@@ -131,15 +131,15 @@ private struct RowSwipeButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.helvetica(14, weight: .semibold))
-            .foregroundStyle(tint == .red ? Color.white : Palette.onSaffron)
+            .font(.app(.subheadline, weight: .semibold))
+            .foregroundStyle(tint == .red ? Color.white : Palette.onAccent)
             .lineLimit(1)
             .padding(.horizontal, 12)
             .frame(minWidth: 64)
             .frame(height: 34)
             .background {
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(tint == .red ? Palette.rgb(0xB3382C) : Palette.accent)
+                Capsule()
+                    .fill(tint == .red ? Palette.destructive : Palette.accent)
                     .opacity(configuration.isPressed ? 0.75 : 1)
             }
             .contentShape(Rectangle())
@@ -156,7 +156,7 @@ private struct RemoveControl: View {
 
     var body: some View {
         Button(action: action) {
-            Circle().fill(Palette.rgb(0xB3382C))
+            Circle().fill(Palette.destructive)
                 .frame(width: 22, height: 22)
                 .overlay {
                     Rectangle()

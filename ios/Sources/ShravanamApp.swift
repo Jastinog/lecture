@@ -20,10 +20,13 @@ struct ShravanamApp: App {
                 // Text grows with the reader's size up to the largest standard
                 // one; past it the classic rows and bars would no longer hold.
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                // Light, dark or the phone's, set on the window so UIKit's
-                // bars follow along with the views.
+                // Dark only, set on the window so UIKit's bars and sheets
+                // follow along with the views.
+                .preferredColorScheme(.dark)
                 .onAppear {
-                    ThemeStore.shared.apply()
+                    for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+                        for window in scene.windows { window.overrideUserInterfaceStyle = .dark }
+                    }
                     // Starts following the player, for the record's crackle.
                     _ = VinylAmbience.shared
                 }
@@ -60,25 +63,14 @@ enum SidebarTab: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The tab's icon: UIKit's own iOS 6 templates where one fits, else drawn.
-    /// The tab's glyph (SF Symbols, drawn light).
+    /// The tab's glyph (SF Symbols; filled when selected).
     var symbol: String {
         switch self {
         case .home:      return "house"
-        case .lecturers: return "person"
-        case .downloads: return "arrow.down.to.line"
+        case .lecturers: return "person.2"
+        case .downloads: return "arrow.down.circle"
         case .history:   return "clock"
         case .settings:  return "gearshape"
-        }
-    }
-
-    var icon: TabIcon {
-        switch self {
-        case .home:      return .home
-        case .lecturers: return .lecturer
-        case .downloads: return .classic("TabDownloads")
-        case .history:   return .classic("TabHistory")
-        case .settings:  return .gear
         }
     }
 

@@ -18,6 +18,8 @@ import UIKit
 /// finger scrubs (one revolution is 30 seconds, clockwise forward); a tap
 /// plays or pauses.
 struct Turntable: View {
+    /// The topic's cover, printed on the label.
+    var cover: URL? = nil
     let glow: Color
     /// The record's diameter in points.
     let diameter: CGFloat
@@ -148,32 +150,23 @@ struct Turntable: View {
 
     // MARK: Label
 
-    /// The record's paper label: plain saffron, a thin gold ring near its
-    /// edge and the tilak above the spindle, turning with the record.
+    /// The record's label: the topic's cover, turning with the record, under
+    /// the same light as the vinyl.
     private var label: some View {
         let labelSize = diameter * Self.labelRadius
-        return Circle().fill(Self.labelPaper)
-            .frame(width: labelSize, height: labelSize)
+        return CoverImage(url: cover, size: labelSize, corner: 0)
+            .clipShape(Circle())
             .overlay {
-                Circle().strokeBorder(Palette.rgb(0xE2B45A).opacity(0.55), lineWidth: 1)
+                Circle().strokeBorder(.white.opacity(0.25), lineWidth: 1)
                     .padding(labelSize * 0.07)
             }
-            .overlay(alignment: .top) {
-                TilakMark(color: Palette.rgb(0xE2B45A))
-                    .frame(width: labelSize * 0.13, height: labelSize * 0.18)
-                    .padding(.top, labelSize * 0.16)
-            }
             .overlay {
-                // Paper under the same light as the vinyl.
-                Circle().fill(RadialGradient(colors: [.white.opacity(0.08), .clear, .black.opacity(0.25)],
+                Circle().fill(RadialGradient(colors: [.white.opacity(0.1), .clear, .black.opacity(0.3)],
                                              center: UnitPoint(x: 0.35, y: 0.3),
                                              startRadius: 0, endRadius: labelSize * 0.7))
             }
-            .overlay { Circle().strokeBorder(.black.opacity(0.4), lineWidth: 1.5) }
+            .overlay { Circle().strokeBorder(.black.opacity(0.45), lineWidth: 1.5) }
     }
-
-    /// Deep saffron, the label's paper in both themes.
-    private static let labelPaper = Palette.rgb(0xA8471B)
 
     // MARK: Tonearm
 

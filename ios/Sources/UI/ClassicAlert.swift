@@ -70,33 +70,28 @@ private struct AlertPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             Text(alert.title)
-                .font(.serif(17, relativeTo: .headline))
+                .font(.app(.headline, weight: .bold))
                 .foregroundStyle(Palette.text)
             if let message = alert.message {
                 Text(message)
-                    .font(.app(.callout))
+                    .font(.app(.subheadline))
                     .foregroundStyle(Palette.detailText)
-                    .padding(.top, 8)
+                    .padding(.top, 6)
             }
             HStack(spacing: 10) {
                 ForEach(alert.buttons.indices, id: \.self) { i in
                     let button = alert.buttons[i]
                     Button(button.title) { finish(button) }
-                        .buttonStyle(AlertButtonStyle(isDefault: button.isDefault))
+                        .buttonStyle(PillButtonStyle(kind: button.isDefault ? .primary : .secondary, height: 44))
                 }
             }
             .padding(.top, 20)
         }
         .multilineTextAlignment(.center)
-        .padding(.horizontal, 20)
-        .padding(.top, 24)
-        .padding(.bottom, 20)
-        .frame(width: 290)
-        .background {
-            Palette.panel
-                .overlay { Rectangle().strokeBorder(Palette.goldLine, lineWidth: 1) }
-        }
-        .shadow(color: .black.opacity(0.4), radius: 30, y: 12)
+        .padding(20)
+        .frame(width: 300)
+        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Palette.surface))
+        .shadow(color: .black.opacity(0.5), radius: 30, y: 10)
         .scaleEffect(scale)
         .onAppear {
             withAnimation(.easeOut(duration: 0.18)) { scale = 1 }
@@ -105,27 +100,3 @@ private struct AlertPanel: View {
     }
 }
 
-/// The alert's buttons: saffron for the default one, a gold outline otherwise.
-private struct AlertButtonStyle: ButtonStyle {
-    let isDefault: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.helvetica(16, weight: .semibold))
-            .foregroundStyle(isDefault ? Palette.onSaffron : Palette.accent)
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .padding(.horizontal, 8)
-            .frame(maxWidth: .infinity)
-            .frame(height: 44)
-            .background {
-                if isDefault {
-                    RoundedRectangle(cornerRadius: 2).fill(Palette.saffron)
-                } else {
-                    RoundedRectangle(cornerRadius: 2).strokeBorder(Palette.goldLine, lineWidth: 1)
-                }
-            }
-            .opacity(configuration.isPressed ? 0.7 : 1)
-            .contentShape(Rectangle())
-    }
-}

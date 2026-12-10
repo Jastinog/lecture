@@ -70,63 +70,52 @@ private struct SheetPanel: View {
     let finish: (((() -> Void))?) -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
-            if let title = sheet.title {
-                Text(title)
-                    .font(.app(.footnote))
-                    .foregroundStyle(Palette.secondaryText)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 16)
-                    .frame(maxWidth: .infinity)
-                    .overlay(alignment: .bottom) { Palette.separator.frame(height: 1) }
+        VStack(spacing: 10) {
+            VStack(spacing: 0) {
+                if let title = sheet.title {
+                    Text(title)
+                        .font(.app(.footnote))
+                        .foregroundStyle(Palette.secondaryText)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 14)
+                    Divider().overlay(Palette.separator)
+                }
+                ForEach(sheet.actions.indices, id: \.self) { i in
+                    let action = sheet.actions[i]
+                    if i > 0 { Divider().overlay(Palette.separator) }
+                    Button(action.title) { finish(action.action) }
+                        .buttonStyle(SheetButtonStyle(color: action.role == .destructive ? Palette.destructive : Palette.text))
+                }
             }
-            ForEach(sheet.actions.indices, id: \.self) { i in
-                let action = sheet.actions[i]
-                Button(action.title) { finish(action.action) }
-                    .buttonStyle(SheetButtonStyle(kind: action.role == .destructive ? .destructive : .normal))
-                    .overlay(alignment: .bottom) {
-                        if i < sheet.actions.count - 1 { Palette.separator.frame(height: 1) }
-                    }
-            }
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Palette.surface))
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             Button("Cancel") { finish(nil) }
-                .buttonStyle(SheetButtonStyle(kind: .cancel))
-                .overlay { RoundedRectangle(cornerRadius: 2).strokeBorder(Palette.goldLine, lineWidth: 1) }
-                .padding(.horizontal, 20)
-                .padding(.top, 12)
+                .buttonStyle(SheetButtonStyle(color: Palette.text, bold: true))
+                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Palette.surfaceHigh))
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
-        .padding(.top, 4)
-        .padding(.bottom, 12)
+        .padding(.horizontal, 10)
+        .padding(.bottom, 8)
         .frame(maxWidth: .infinity)
-        .background {
-            Palette.panel
-                .overlay(alignment: .top) { Palette.goldLine.frame(height: 1) }
-                .ignoresSafeArea(edges: .bottom)
-        }
     }
 }
 
-/// The sheet's choices: plain rows in the text colour, red for a destructive
-/// one; "Cancel" in gold.
+/// A sheet's row of a button: full width, lit under the finger.
 private struct SheetButtonStyle: ButtonStyle {
-    enum Kind { case normal, destructive, cancel }
-    let kind: Kind
+    let color: Color
+    var bold = false
 
     func makeBody(configuration: Configuration) -> some View {
-        let color: Color = switch kind {
-        case .normal: Palette.text
-        case .destructive: Palette.rgb(0xB3382C, dark: 0xE5735F)
-        case .cancel: Palette.accent
-        }
-        return configuration.label
-            .font(.helvetica(17, weight: kind == .cancel ? .semibold : .regular))
+        configuration.label
+            .font(.app(.body, weight: bold ? .bold : .medium))
             .foregroundStyle(color)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 12)
             .frame(maxWidth: .infinity)
-            .frame(height: 54)
-            .background { if configuration.isPressed { Palette.accent.opacity(0.1) } }
+            .frame(height: 56)
+            .background(configuration.isPressed ? Color.white.opacity(0.08) : .clear)
             .contentShape(Rectangle())
     }
 }

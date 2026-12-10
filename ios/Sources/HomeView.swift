@@ -55,24 +55,21 @@ struct HomeView: View {
             // The catalog's languages head the page and scroll away with it.
             CatalogLanguagePicker()
                 .padding(.horizontal, RowMetrics.margin)
-                .padding(.top, 12)
-                .listRowInsets(EdgeInsets())
-                .listRowSeparator(.hidden)
-                .listRowBackground(Palette.cell)
+                .padding(.top, 4)
+                .padding(.bottom, 8)
+                .bareRow()
 
-            if !unfinished.isEmpty {
+            // The latest one as a card glowing in its cover's colour, with
+            // the others under "Continue" as rows.
+            if let first = unfinished.first {
+                ContinueRow(item: first, starter: starter, featured: true)
+                    .bareRow(insets: EdgeInsets(top: 4, leading: RowMetrics.margin,
+                                                bottom: 8, trailing: RowMetrics.margin))
+            }
+            if unfinished.count > 1 {
                 Section {
-                    ForEach(unfinished.indexed, id: \.element.id) { i, item in
-                        if i == 0 {
-                            ContinueRow(item: item, starter: starter, featured: true)
-                                .padding(.horizontal, RowMetrics.margin)
-                                .padding(.vertical, 12)
-                                .listRowInsets(EdgeInsets())
-                                .listRowSeparator(.hidden)
-                                .listRowBackground(Palette.cell)
-                        } else {
-                            ContinueRow(item: item, starter: starter).zebraRow(i).plainRow()
-                        }
+                    ForEach(unfinished.dropFirst().indexed, id: \.element.id) { i, item in
+                        ContinueRow(item: item, starter: starter).zebraRow(i).plainRow()
                     }
                 } header: {
                     PlainSectionHeader(title: String(localized: "Continue"))
@@ -85,7 +82,7 @@ struct HomeView: View {
                     FeatureCard(coverURL: hit.topic.coverURL,
                                 title: hit.lecture.displayTitle(at: hit.index),
                                 subtitle: "\(hit.topic.title) · \(hit.topic.lecturer.name)",
-                                prominent: false, loading: starter.isLoading(hit),
+                                loading: starter.isLoading(hit),
                                 playing: current && player.isPlaying,
                                 action: { starter.play(hit, player: player, router: router) }) {
                         Text(verbatim: ([lectureFacts(hit.lecture)].compactMap { $0 }
@@ -95,11 +92,8 @@ struct HomeView: View {
                             .lineLimit(1)
                             .padding(.top, 4)
                     }
-                    .padding(.horizontal, RowMetrics.margin)
-                    .padding(.vertical, 12)
-                    .listRowInsets(EdgeInsets())
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Palette.cell)
+                    .bareRow(insets: EdgeInsets(top: 0, leading: RowMetrics.margin,
+                                                bottom: 8, trailing: RowMetrics.margin))
                 } header: {
                     PlainSectionHeader(title: String(localized: "Lecture of the Day"))
                 }
@@ -129,9 +123,7 @@ struct HomeView: View {
                             .padding(.horizontal, RowMetrics.margin)
                             .padding(.vertical, 16)
                         }
-                        .listRowInsets(EdgeInsets())
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Palette.cell)
+                        .bareRow()
                     } header: {
                         PlainSectionHeader(title: String(localized: "New Topics"))
                             .overlay(alignment: .trailing) {
@@ -166,15 +158,11 @@ struct HomeView: View {
         }
         .listStyle(.plain)
         .plainBackground(emptyRowHeight: RowMetrics.bookRowHeight)
-        .navigationTitle("Home")
-        .navigationBarTitleDisplayMode(.inline)
+        .rootNavigationTitle("Home")
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) { AppWordmark() }
-            // The wordmark stands for the title.
-            ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 NavigationLink(value: ListeningCalendarRoute()) {
-                    CalendarGlyph().frame(width: 40, height: 44).contentShape(Rectangle())
+                    Image(systemName: "calendar").barGlyph()
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(String(localized: "Calendar"))
@@ -230,31 +218,21 @@ private struct ContinueRow: View {
         let time = entry?.time ?? 0
         let lectureID = entry?.lectureID
         let current = lectureID.map { player.isCurrent(topicID: item.id, lectureID: $0) } ?? false
-        return FeatureCard(coverURL: item.summary.coverURL,
-                           title: spot.map { $0.lecture.displayTitle(at: $0.index) } ?? fallbackTitle,
-                           subtitle: "\(item.title) · \(item.summary.lecturer.name)",
-                           prominent: true, loading: starter.loading == rowID,
-                           playing: current && player.isPlaying, action: resume) {
-            // The lecture's share heard, from its length when known, else as saved.
-            let fraction = duration > 0 ? time / duration : (entry?.fraction ?? item.fraction)
-            if fraction > 0 {
-                HStack(spacing: 8) {
-                    ClassicProgressBar(value: fraction, height: 8)
-                    if duration > 0 {
-                        Text("\(formatTime(max(duration - time, 0))) left")
-                            .font(.rowCaption.monospacedDigit())
-                            .foregroundStyle(Palette.secondaryText)
-                            .lineLimit(1)
-                            .fixedSize()
-                    }
-                }
-                .padding(.top, 6)
+        // The lecture's share heard, from its length when known, else as saved.
+        let fraction = duration > 0 ? time / duration : (entry?.fraction ?? item.fraction)
+        return ContinueCard(coverURL: item.summary.coverURL,
+                            title: spot.map { $0.lecture.displayTitle(at: $0.index) } ?? fallbackTitle,
+                            subtitle: "\(item.title) · \(item.summary.lecturer.name)",
+                            fraction: fraction,
+                            left: duration > 0 ? String(localized: "\(formatTime(max(duration - time, 0))) left") : nil,
+                            loading: starter.loading == rowID,
+                            current: current, playing: current && player.isPlaying,
+                            open: { router.push(item.summary) },
+                            action: { current ? player.togglePlayPause() : resume() })
+            .task(id: item.id) {
+                guard lectures == nil else { return }
+                fetched = try? await TopicCache.shared.resolve(item.id).detail.lectures
             }
-        }
-        .task(id: item.id) {
-            guard lectures == nil else { return }
-            fetched = try? await TopicCache.shared.resolve(item.id).detail.lectures
-        }
     }
 
     private var row: some View {
@@ -302,16 +280,98 @@ private struct ContinueRow: View {
     }
 }
 
-/// A lecture set apart at the head of Home ("Continue", "Lecture of the
-/// Day"): its framed cover, the title, "Topic · Lecturer", a line of the
-/// caller's, and a square play mark on the right — saffron for the main
-/// action, a gold outline for the rest. Both cards share this one shape.
+/// The lecture to pick up, as a card glowing in its cover's colour: the
+/// cover, the lecture, "Topic · Lecturer", how far through, and one amber
+/// button that resumes (or pauses, when it's the one playing). Tapping the
+/// card elsewhere opens the topic.
+struct ContinueCard: View {
+    let coverURL: URL?
+    let title: String
+    let subtitle: String
+    let fraction: Double
+    let left: String?
+    let loading: Bool
+    let current: Bool
+    let playing: Bool
+    let open: () -> Void
+    let action: () -> Void
+    @StateObject private var tint = CoverTint()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top, spacing: 16) {
+                CoverImage(url: coverURL, width: 96, corner: 10)
+                    .bookCover(corner: 10)
+                    .shadow(color: tint.color.opacity(0.6), radius: 18, y: 8)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text((current ? String(localized: "Now Playing") : String(localized: "Continue")).uppercased())
+                        .font(.app(.caption, weight: .heavy))
+                        .tracking(1)
+                        .foregroundStyle(Palette.accent)
+                    Text(title)
+                        .font(.app(.title3, weight: .heavy))
+                        .foregroundStyle(Palette.text)
+                        .lineLimit(3)
+                        // A list row sizes the card at the title's one-line
+                        // height otherwise, cutting a long title short.
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(verbatim: subtitle)
+                        .font(.app(.subheadline))
+                        .foregroundStyle(Palette.text.opacity(0.75))
+                        .lineLimit(2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if fraction > 0 {
+                HStack(spacing: 12) {
+                    ClassicProgressBar(value: fraction, height: 4)
+                    if let left {
+                        Text(verbatim: left)
+                            .font(.app(.caption, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(Palette.text.opacity(0.7))
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
+                }
+            }
+            Button(action: action) {
+                HStack(spacing: 8) {
+                    if loading {
+                        ClassicSpinner(color: Palette.onAccent)
+                    } else {
+                        Image(systemName: playing ? "pause.fill" : "play.fill")
+                    }
+                    Text(playing ? "Pause" : "Resume")
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.primaryPill)
+            .disabled(loading)
+        }
+        .padding(18)
+        .background {
+            BlurredCover(url: coverURL, color: tint.color.mix(with: Palette.surface, by: 0.4), radius: 50)
+                .overlay { Color.black.opacity(0.35) }
+                .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 26, style: .continuous)
+                        .strokeBorder(.white.opacity(0.08), lineWidth: 0.5)
+                }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: open)
+        .accessibilityElement(children: .contain)
+        .onChange(of: coverURL, initial: true) { _, url in tint.load(url) }
+    }
+}
+
+/// A lecture set apart on Home ("Lecture of the Day"): a dark rounded card
+/// with the cover, the title, "Topic · Lecturer", a line of the caller's and a
+/// round play key on the right.
 struct FeatureCard<Footer: View>: View {
     let coverURL: URL?
     let title: String
     let subtitle: String
-    /// Saffron play mark (the screen's main action) or a gold outline.
-    var prominent: Bool
     var loading: Bool
     var playing: Bool
     let action: () -> Void
@@ -320,17 +380,17 @@ struct FeatureCard<Footer: View>: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 14) {
-                CoverImage(url: coverURL, width: 54)
-                    .goldFrame(gap: 3)
-                VStack(alignment: .leading, spacing: 4) {
+                CoverImage(url: coverURL, width: 58, corner: 8)
+                    .bookCover(corner: 8)
+                VStack(alignment: .leading, spacing: 3) {
                     Text(title)
-                        .font(.serif(20, relativeTo: .title3))
+                        .font(.app(.headline, weight: .bold))
                         .foregroundStyle(Palette.text)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                     Text(verbatim: subtitle)
-                        .font(.rowDetail)
-                        .foregroundStyle(Palette.secondaryText)
+                        .font(.rowSubtitle)
+                        .foregroundStyle(Palette.detailText)
                         .lineLimit(1)
                     footer
                 }
@@ -338,32 +398,26 @@ struct FeatureCard<Footer: View>: View {
                 playMark
             }
             .padding(14)
-            // A panel without a rule of its own: the section's gold line over
-            // it and the cover's frame are enough lines.
-            .background(Palette.panel)
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.surface))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
     }
 
     private var playMark: some View {
-        let ink = prominent ? Palette.onSaffron : Palette.accent
-        return ZStack {
-            if prominent {
-                RoundedRectangle(cornerRadius: 2).fill(Palette.saffron)
-            } else {
-                RoundedRectangle(cornerRadius: 2).strokeBorder(Palette.accent.opacity(0.7), lineWidth: 1)
-            }
+        ZStack {
+            Circle().fill(Palette.text)
             if loading {
-                ProgressView().tint(ink)
+                ProgressView().tint(Palette.background)
             } else {
                 Image(systemName: playing ? "pause.fill" : "play.fill")
-                    .font(.system(size: 17))
-                    .foregroundStyle(ink)
+                    .font(.ui(17))
+                    .foregroundStyle(Palette.background)
+                    .offset(x: playing ? 0 : 1)
             }
         }
-        .frame(width: 46, height: 46)
+        .frame(width: 44, height: 44)
     }
 }

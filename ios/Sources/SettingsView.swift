@@ -4,14 +4,12 @@ struct SettingsView: View {
     @ObservedObject private var player = AudioPlayer.shared
     @ObservedObject private var recents = RecentsStore.shared
     @ObservedObject private var dl = DownloadManager.shared
-    @ObservedObject private var theme = ThemeStore.shared
     @ObservedObject private var vinyl = VinylAmbience.shared
     @State private var language = AppLanguage.chosen
 
     var body: some View {
         GroupedList {
             languageSection
-            appearanceSection
             playbackSection
             downloadsSection
             dataSection
@@ -39,14 +37,6 @@ struct SettingsView: View {
         if language != .current {
             Alerts.shared.show(language.name, message: language.localized(
                 "Close the app and open it again to switch the language."))
-        }
-    }
-
-    private var appearanceSection: some View {
-        GroupedSection(String(localized: "Appearance"),
-                       footer: theme.theme == .system ? String(localized: "Light or dark, following the iPhone’s own setting.") : nil) {
-            PickerRow(title: String(localized: "Theme"), options: AppTheme.allCases, label: \.title,
-                      selection: theme.theme, pick: { theme.theme = $0 })
         }
     }
 

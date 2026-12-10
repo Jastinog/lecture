@@ -169,7 +169,7 @@ final class TabBarTracker: ObservableObject {
     /// so lists scroll their last rows clear of it.
     nonisolated static let barHeight: CGFloat = 52
     /// The mini player's strip over the bar, while a lecture is loaded.
-    nonisolated static let miniPlayerHeight: CGFloat = 56
+    nonisolated static let miniPlayerHeight: CGFloat = 68
     /// The room the screens keep clear at their foot: the bar, and the mini
     /// player over it while one shows.
     private(set) var inset: CGFloat = barHeight
