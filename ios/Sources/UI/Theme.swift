@@ -150,7 +150,7 @@ struct BlurredCover: View {
     var body: some View {
         GeometryReader { geo in
             let side = max(geo.size.width, geo.size.height) * 1.25
-            CoverImage(url: url, size: side, corner: 0)
+            CoverImage(url: url, size: side, corner: 0, placeholder: .none)
                 .blur(radius: radius, opaque: true)
                 .saturation(1.5)
                 .frame(width: geo.size.width, height: geo.size.height)
@@ -159,6 +159,41 @@ struct BlurredCover: View {
         .background(color)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// How far a page is scrolled. Observable on its own so the scroll's every
+/// frame redraws the glow alone, not the page.
+@Observable
+final class PageScroll {
+    var y: CGFloat = 0
+}
+
+/// A page's picture blurred into soft colour behind its head (the topic's
+/// cover, the lecturer's photo), carried up with the head as the page scrolls
+/// and fading into the stage before the sections start.
+struct ScrollingGlow: View {
+    let url: URL?
+    let color: Color
+    let scroll: PageScroll
+    /// How far down the glow reaches, as a share of the height.
+    var reach: CGFloat = 0.62
+
+    var body: some View {
+        GeometryReader { geo in
+            BlurredCover(url: url, color: color)
+                .overlay { Color.black.opacity(0.3) }
+                .frame(height: geo.size.height * reach + geo.safeAreaInsets.top)
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0),
+                                             .init(color: .black, location: 0.45),
+                                             .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
+                .frame(maxHeight: .infinity, alignment: .top)
+                .ignoresSafeArea(edges: .top)
+        }
+        // Pulled down past the top, it stays put rather than leave a gap.
+        .offset(y: -max(scroll.y, 0))
+        .background(Palette.background.ignoresSafeArea())
     }
 }
 

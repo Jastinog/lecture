@@ -37,6 +37,8 @@ struct TopicView: View {
     @StateObject private var tint = CoverTint()
     /// How far the page is scrolled, for the glow to ride up with the head.
     @State private var scroll = PageScroll()
+    /// Past the cover and the head's title.
+    private static let titleShownAfter: CGFloat = 330
 
     var body: some View {
         Group {
@@ -50,8 +52,17 @@ struct TopicView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { ScrollingGlow(url: coverURL, color: tint.color, scroll: scroll) }
-        .classicNavigationTitle(page?.detail.title ?? seed?.title ?? "")
+        .navigationTitle(page?.detail.title ?? seed?.title ?? "")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            // The head carries the title; the bar shows it once that has
+            // scrolled away under it.
+            ToolbarItem(placement: .principal) {
+                ClassicTitle(page?.detail.title ?? seed?.title ?? "")
+                    .opacity(scroll.y > Self.titleShownAfter ? 1 : 0)
+                    .animation(.easeOut(duration: 0.2), value: scroll.y > Self.titleShownAfter)
+            }
+        }
         .task(id: id) { await load() }
         .onChange(of: coverURL, initial: true) { _, url in tint.load(url) }
     }
@@ -99,7 +110,6 @@ struct TopicView: View {
         .listStyle(.plain)
         .listSectionSpacing(0)
         .scrollContentBackground(.hidden)
-        .scrollEdgeEffectHidden(true, for: .top)
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, y in
             scroll.y = y
         }
@@ -307,38 +317,6 @@ extension Palette {
     static let fieldLabel = secondaryText
 }
 
-/// How far the topic page is scrolled. Observable on its own so the scroll's
-/// every frame redraws the glow alone, not the page.
-@Observable
-private final class PageScroll {
-    var y: CGFloat = 0
-}
-
-/// The cover's glow behind the page, carried up with the head as the page
-/// scrolls, fading into the stage before the sections start.
-private struct ScrollingGlow: View {
-    let url: URL?
-    let color: Color
-    let scroll: PageScroll
-
-    var body: some View {
-        GeometryReader { geo in
-            BlurredCover(url: url, color: color)
-                .overlay { Color.black.opacity(0.3) }
-                .frame(height: geo.size.height * 0.62 + geo.safeAreaInsets.top)
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0),
-                                             .init(color: .black, location: 0.45),
-                                             .init(color: .clear, location: 1)],
-                                     startPoint: .top, endPoint: .bottom))
-                .frame(maxHeight: .infinity, alignment: .top)
-                .ignoresSafeArea(edges: .top)
-        }
-        // Pulled down past the top, it stays put rather than leave a gap.
-        .offset(y: -max(scroll.y, 0))
-        .background(Palette.background.ignoresSafeArea())
-    }
-}
-
 /// The page's head: the cover large and centred in its own glow, the title,
 /// lecturer and group, the figures, then the buttons.
 private struct TopicPageHead<Buttons: View>: View {
@@ -414,7 +392,6 @@ private struct TopicPageHead<Buttons: View>: View {
             items.append((years.lowerBound == years.upperBound ? "\(years.lowerBound)" : "\(years.lowerBound)–\(years.upperBound)",
                           String(localized: "years", comment: "Topic information label")))
         }
-        if let progress { items.append((progress, String(localized: "Continue"))) }
         return items
     }
 }

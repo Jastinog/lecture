@@ -51,7 +51,8 @@ struct CoverImage: View {
     /// What stands in until the image loads, or when there is none.
     var placeholder: Placeholder = .topic
 
-    enum Placeholder { case topic, person }
+    /// `none` draws nothing: a backdrop shows its tint until the cover loads.
+    enum Placeholder { case topic, person, none }
 
     /// Portrait cover sized from its width (≈7:10, like the site). Pass `hiRes` for
     /// large covers (the detail hero) to pull the full-resolution original with a
@@ -84,6 +85,8 @@ struct CoverImage: View {
         Group {
             if let image {
                 Image(uiImage: image).resizable().aspectRatio(contentMode: .fill)
+            } else if placeholder == .none {
+                Color.clear
             } else if placeholder == .person {
                 ZStack {
                     Palette.surfaceHigh

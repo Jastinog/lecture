@@ -196,6 +196,7 @@ struct LecturerView: View {
     private let fallbackName: String
     /// Whether the bar shows the name: once the header's name is scrolled under it.
     @State private var titleShown = false
+    @State private var scroll = PageScroll()
     private static let titleShownAfter: CGFloat = 200
 
     init(lecturer: Lecturer) {
@@ -299,14 +300,13 @@ struct LecturerView: View {
         .listStyle(.plain)
         .listSectionSpacing(0)
         .scrollContentBackground(.hidden)
-        .scrollEdgeEffectHidden(true, for: .top)
-        .background { LecturerGlow(url: shownLecturer?.photoURL) }
+        .background { LecturerGlow(url: shownLecturer?.photoURL, scroll: scroll) }
         .topicRowsOmit(.lecturer)
         // The name shows in the bar once the header's own has scrolled away.
-        .onScrollGeometryChange(for: Bool.self) { geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top > Self.titleShownAfter
-        } action: { _, shown in
-            withAnimation(.easeOut(duration: 0.2)) { titleShown = shown }
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, y in
+            scroll.y = y
+            let shown = y > Self.titleShownAfter
+            if shown != titleShown { withAnimation(.easeOut(duration: 0.2)) { titleShown = shown } }
         }
         .navigationTitle(lecturer?.name ?? fallbackName)
         .navigationBarTitleDisplayMode(.inline)
@@ -356,26 +356,15 @@ struct LecturerView: View {
     }
 }
 
-/// The lecturer's photo blurred into soft colour behind the head, fading
-/// into the stage.
+/// The lecturer's photo blurred into soft colour behind the head.
 private struct LecturerGlow: View {
     let url: URL?
+    let scroll: PageScroll
     @StateObject private var tint = CoverTint()
 
     var body: some View {
-        GeometryReader { geo in
-            BlurredCover(url: url, color: tint.color)
-                .overlay { Color.black.opacity(0.3) }
-                .frame(height: geo.size.height * 0.5 + geo.safeAreaInsets.top)
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0),
-                                             .init(color: .black, location: 0.4),
-                                             .init(color: .clear, location: 1)],
-                                     startPoint: .top, endPoint: .bottom))
-                .frame(maxHeight: .infinity, alignment: .top)
-                .ignoresSafeArea(edges: .top)
-        }
-        .background(Palette.background.ignoresSafeArea())
-        .onChange(of: url, initial: true) { _, url in tint.load(url) }
+        ScrollingGlow(url: url, color: tint.color, scroll: scroll, reach: 0.5)
+            .onChange(of: url, initial: true) { _, url in tint.load(url) }
     }
 }
 

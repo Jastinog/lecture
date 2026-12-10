@@ -175,6 +175,8 @@ extension RootView {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        // The native header: content fades under the bars in a soft blur.
+        .scrollEdgeEffectStyle(.soft, for: .all)
         .onChange(of: selection) { _, tab in Self.lastSelection = tab }
         .tabViewBottomAccessory(isEnabled: player.topic != nil && visibility.showsAccessory) {
             MiniPlayerBar { selection.router.push(NowPlayingRoute()) }
@@ -186,7 +188,8 @@ extension RootView {
 /// Opens a screen at launch for screenshots, from launch arguments:
 /// `-debugTab lecturers` picks a tab; `-debugOpen topic:45`, `lecturer:1`,
 /// `play:45`, `search`, `calendar` or `new` opens a page on it;
-/// `-debugLanguage ru` switches the language two seconds in.
+/// `-debugLanguage ru` switches the language two seconds in; `-debugScroll
+/// 400` scrolls the list on screen down that far.
 @MainActor
 private enum DebugLaunch {
     private static let starter = LectureStarter()
@@ -218,6 +221,31 @@ private enum DebugLaunch {
         case "new": router.push(NewTopicsRoute())
         default: break
         }
+        if let y = defaults.object(forKey: "debugScroll") as? Double ?? Double(defaults.string(forKey: "debugScroll") ?? "") {
+            try? await Task.sleep(for: .seconds(3))
+            scrollVisibleList(by: y)
+        }
+    }
+
+    /// Scrolls the largest visible scroll view on screen down by `y` points.
+    private static func scrollVisibleList(by y: Double) {
+        guard let window = UIApplication.shared.connectedScenes
+            .compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first else { return }
+        var best: UIScrollView?
+        func visit(_ view: UIView) {
+            if let scroll = view as? UIScrollView, !view.isHidden, view.alpha > 0.01, view.window != nil,
+               scroll.contentSize.height > scroll.bounds.height {
+                let frame = scroll.convert(scroll.bounds, to: window)
+                if frame.intersects(window.bounds), frame.height * frame.width > (best.map { $0.bounds.height * $0.bounds.width } ?? 0) {
+                    best = scroll
+                }
+            }
+            view.subviews.forEach(visit)
+        }
+        visit(window)
+        guard let best else { return }
+        let top = -best.adjustedContentInset.top
+        best.setContentOffset(CGPoint(x: 0, y: min(top + y, best.contentSize.height - best.bounds.height + best.adjustedContentInset.bottom)), animated: true)
     }
 }
 #endif
