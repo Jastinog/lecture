@@ -68,5 +68,12 @@
     "level": 3,
     "description": "Disciple of Radhanath Swami, engineer by training, author and editor of The Spiritual Scientist.",
     "order": 10
+  },
+  {
+    "name": "HG Acyuta Priya Das",
+    "code": "hg-acyuta-priya-das",
+    "level": 3,
+    "description": "Preacher from Kyiv, a devotee since 1980 and an ISKCON GBC member for Ukraine and Moldova. Former Kyiv temple president, he has taught the Bhakti-sastri course in Kyiv since 1998.",
+    "order": 11
   }
 ]
