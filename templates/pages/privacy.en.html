@@ -1,0 +1,45 @@
+{% extends "pages/base.html" %}
+{% block title %}Privacy Policy{% endblock %}
+{% block content %}
+<h1>Privacy Policy</h1>
+<p class="muted">Effective 21 December 2026</p>
+
+<p>Shravanam is an app for listening to lectures. It has no sign-up and asks for no name, email, phone number, location or contacts. This page explains the little it does keep and why.</p>
+
+<h2>An anonymous id instead of an account</h2>
+<p>On first launch the app makes up a random id and gets a secret token for it from our server. Both are kept in your iCloud Keychain, so your listening follows you to your other devices and survives a reinstall. The id is not tied to your Apple ID, your name or anything else that identifies you; the server keeps only a hash of the token.</p>
+
+<h2>What is stored on our server</h2>
+<ul>
+  <li>Where you stopped in each topic, your listening history and your listening calendar (how long you listened, per day and lecture).</li>
+  <li>Bookmarks, your shelf, pinned lecturers, the language you chose for a lecturer, and playback speeds.</li>
+  <li>Which lectures were started, so that "Trending" counts each listener once per lecture and day.</li>
+  <li>The app version, the platform (iOS), when the id was created and when it was last seen.</li>
+</ul>
+<p>This is used only to make the app work: to sync between your devices and to show what is popular. It is not used for advertising, it is not sold or shared, and it is not combined with data from other companies.</p>
+
+<h2>Technical data</h2>
+<p>Like any website, our server writes standard access logs (IP address, time, the address requested) and uses them to keep the service running and to limit abuse. Audio and cover images are served from our storage at DigitalOcean, which hosts the server too.</p>
+
+<h2>What the app does not do</h2>
+<ul>
+  <li>No ads, no tracking across apps or websites, no third-party analytics or crash-reporting SDKs.</li>
+  <li>No access to your location, contacts, photos, microphone or camera.</li>
+</ul>
+
+<h2>On your device</h2>
+<p>Downloaded lectures, settings and a copy of your listening data are stored in the app on your device. Deleting the app removes them; the id in your iCloud Keychain remains until you delete your data as described below.</p>
+
+<h2>Deleting your data</h2>
+<p>In the app, open <b>Settings → Delete My Data</b>. This erases everything stored for your id on our server and on this device, and the app starts over with a new id. Other devices on the same iCloud account start over with a new id too, keeping what they have locally. You can also write to us at <a href="mailto:{{ email }}">{{ email }}</a> and we will delete it for you.</p>
+
+<h2>Children</h2>
+<p>The app is suitable for all ages and collects no personal information from anyone, children included.</p>
+
+<h2>Changes</h2>
+<p>If this policy changes, the new version will be published on this page with a new date.</p>
+
+<h2>Contact</h2>
+<p><a href="mailto:{{ email }}">{{ email }}</a></p>
+{% endblock %}
+{% block footer %}<a href="/support/?lang=en">Support</a>{% endblock %}

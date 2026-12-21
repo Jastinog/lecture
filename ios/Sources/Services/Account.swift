@@ -19,7 +19,7 @@ final class Account {
         var token: String?
     }
 
-    private static let log = Logger(subsystem: "com.personal.shravanam", category: "account")
+    private static let log = Logger(subsystem: "pro.intentio.shravanam", category: "account")
     /// Waits between failed registrations, doubling up to this.
     private static let maxRetryDelay: Duration = .seconds(300)
 
@@ -54,6 +54,14 @@ final class Account {
     func tokenRejected(_ token: String) {
         guard credentials?.token == token else { return }
         Self.log.notice("Token rejected; registering a new listener")
+        save(Credentials(id: UUID(), token: nil))
+        start()
+    }
+
+    /// Forgets this listener (deleted on the server) and registers a new one.
+    func startOver() {
+        // Asked for, not a token turned down at once: no need to hold back.
+        registeredAt = nil
         save(Credentials(id: UUID(), token: nil))
         start()
     }
@@ -145,7 +153,7 @@ final class Account {
 enum Keychain {
     struct Failure: Error { let status: OSStatus }
 
-    private static let service = "com.personal.shravanam"
+    private static let service = "pro.intentio.shravanam"
 
     private static func query(_ account: String) -> [CFString: Any] {
         [kSecClass: kSecClassGenericPassword,

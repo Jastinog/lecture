@@ -54,6 +54,19 @@ class ListenerListView(APIView):
         return Response({"token": token}, status=status.HTTP_201_CREATED)
 
 
+class MeView(APIView):
+    """`DELETE` → 204: the listener and everything synced for them (progress,
+    history, bookmarks, the calendar…) go for good. The app then registers
+    a new id. Their plays already counted in "Trending" stay counted."""
+
+    authentication_classes = [ListenerTokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request):
+        Listener.objects.filter(pk=request.user.pk).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
 class SyncThrottle(ListenerRateThrottle):
     scope = "sync"
 

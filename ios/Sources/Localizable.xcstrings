@@ -1509,6 +1509,22 @@
         }
       }
     },
+    "Can’t Delete Data": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось удалить данные"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не вдалося видалити дані"
+          }
+        }
+      }
+    },
     "Can’t Download": {
       "localizations": {
         "ru": {
@@ -1569,6 +1585,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Перевірте підключення та спробуйте ще раз."
+          }
+        }
+      }
+    },
+    "Check your internet connection and try again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте подключение к интернету и попробуйте ещё раз."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перевірте підключення до інтернету та спробуйте ще раз."
           }
         }
       }
@@ -1905,6 +1937,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Видалити прослухані теми"
+          }
+        }
+      }
+    },
+    "Delete My Data": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить мои данные"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Видалити мої дані"
           }
         }
       }
@@ -3529,6 +3577,22 @@
         }
       }
     },
+    "Privacy Policy": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Политика конфиденциальности"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Політика конфіденційності"
+          }
+        }
+      }
+    },
     "Recent": {
       "localizations": {
         "ru": {
@@ -4005,6 +4069,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Зупинити завантаження"
+          }
+        }
+      }
+    },
+    "Support": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поддержка"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Підтримка"
           }
         }
       }
@@ -4696,6 +4776,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Учора"
+          }
+        }
+      }
+    },
+    "Your history, listening positions and calendar, bookmarks, shelf and pinned lecturers will be erased from this phone and from the server. Downloads stay.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "История, позиции и календарь прослушивания, закладки, полка и закреплённые лекторы будут стёрты с этого телефона и с сервера. Загрузки останутся."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Історію, позиції та календар прослуховування, закладки, полицю й закріплених лекторів буде стерто з цього телефона та із сервера. Завантаження залишаться."
           }
         }
       }

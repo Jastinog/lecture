@@ -36,7 +36,7 @@ final class SyncEngine {
         var outbox = SyncOutbox()
     }
 
-    private static let log = Logger(subsystem: "com.personal.shravanam", category: "sync")
+    private static let log = Logger(subsystem: "pro.intentio.shravanam", category: "sync")
     private let file = "sync-state.json"
     private let version = 1
     /// How long a change waits for others to go with it.
@@ -109,6 +109,14 @@ final class SyncEngine {
             guard !Task.isCancelled else { return }
             sync()
         }
+    }
+
+    /// Drops the unsent changes and the cursor: the listener was deleted.
+    func reset() {
+        scheduled?.cancel()
+        scheduled = nil
+        state = State()
+        persist()
     }
 
     // MARK: Sending

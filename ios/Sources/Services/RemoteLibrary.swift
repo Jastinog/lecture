@@ -16,7 +16,7 @@ struct RemoteLibrary: LibraryProviding {
         return URLSession(configuration: config)
     }()
 
-    private static let log = Logger(subsystem: "com.personal.shravanam", category: "api")
+    private static let log = Logger(subsystem: "pro.intentio.shravanam", category: "api")
 
     func groups() async throws -> [TopicGroup] {
         try await get([GroupDTO].self, "groups/").map(\.model)
@@ -117,6 +117,17 @@ struct RemoteLibrary: LibraryProviding {
         } catch {
             Self.log.error("Couldn't decode sync/: \(String(describing: error), privacy: .public)")
             throw APIError.parse
+        }
+    }
+
+    func deleteListener() async throws {
+        var request = try request("listeners/me/")
+        request.httpMethod = "DELETE"
+        let (_, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw APIError.noData }
+        // 401: the token is unknown, so the listener is gone already.
+        guard (200..<300).contains(http.statusCode) || http.statusCode == 401 else {
+            throw APIError.http(status: http.statusCode)
         }
     }
 

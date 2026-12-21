@@ -696,10 +696,9 @@ struct SpeedView: View {
 /// current tab.
 struct MiniPlayerBar: View {
     let open: () -> Void
+    /// Beside the collapsed tab bar: the lecture and play/pause only.
+    var inline = false
     @EnvironmentObject private var player: AudioPlayer
-    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
-
-    private var inline: Bool { placement == .inline }
 
     var body: some View {
         HStack(spacing: 10) {
@@ -769,5 +768,35 @@ struct MiniPlayerBar: View {
     private var subtitle: String {
         [player.topic?.title, player.topic?.lecturer].compactMap { $0 }.filter { !$0.isEmpty }
             .joined(separator: " · ")
+    }
+}
+
+/// The mini player as the iOS 26 tab bar's accessory, which follows the bar
+/// as it collapses.
+@available(iOS 26.1, *)
+struct MiniPlayerAccessory: View {
+    let open: () -> Void
+    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+
+    var body: some View {
+        MiniPlayerBar(open: open, inline: placement == .inline)
+    }
+}
+
+/// The mini player before iOS 26: a capsule of its own floating just above
+/// the tab bar, drawn the way the system draws the accessory.
+struct FloatingMiniPlayer: View {
+    let open: () -> Void
+    private let shape = Capsule(style: .continuous)
+
+    var body: some View {
+        MiniPlayerBar(open: open)
+            .padding(.vertical, 6)
+            .background(.ultraThinMaterial, in: shape)
+            .overlay { GlassRim(shape: shape, width: 0.75) }
+            .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
+            .padding(.horizontal, 12)
+            .padding(.bottom, 8)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 }

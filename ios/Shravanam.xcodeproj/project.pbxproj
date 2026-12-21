@@ -41,6 +41,7 @@
 		9E04803CA0DED7000ADC176E /* VinylWarm.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 510F9D48127E9BAA2328F94B /* VinylWarm.m4a */; };
 		A3A5E42D943673DA127722EB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BECB89726FF30B250AB762B7 /* Assets.xcassets */; };
 		AE746A9D5242349CEA4F240A /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 5D08C2CC9634206FD91C80FE /* Localizable.xcstrings */; };
+		B0E4D560A58D809433F88162 /* DataDeletion.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD66091584F255494A83D367 /* DataDeletion.swift */; };
 		B3C90D3BCA1F89EC76BACDF1 /* ClassicAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8C34FAD8AE2756333A34370 /* ClassicAlert.swift */; };
 		B691178171F31B88942614D3 /* Grouped.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BE4B74B79F80EAEEF51DAC0 /* Grouped.swift */; };
 		B99B87C90C1D9B582342D544 /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40A6D6FA13E9098D5918155D /* Typography.swift */; };
@@ -111,6 +112,7 @@
 		ED4BA7C9A36E45C5FACD4BEC /* CalendarKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarKit.swift; sourceTree = "<group>"; };
 		EDD3920A3013790486BEC552 /* TopicView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopicView.swift; sourceTree = "<group>"; };
 		FB3FA7A745D2377A1E79BFB3 /* ActionSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionSheet.swift; sourceTree = "<group>"; };
+		FD66091584F255494A83D367 /* DataDeletion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataDeletion.swift; sourceTree = "<group>"; };
 		FF565CDF16AA7E9C9E7E9693 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -205,6 +207,7 @@
 			isa = PBXGroup;
 			children = (
 				70E00E727F023D94AF972369 /* Account.swift */,
+				FD66091584F255494A83D367 /* DataDeletion.swift */,
 				A856EC8061EA393E1D1189E9 /* Library.swift */,
 				20B89763E33079F165D74A9B /* RemoteLibrary.swift */,
 				C4BAC743D3FC6E0A7CF6B02D /* Sync.swift */,
@@ -312,6 +315,7 @@
 				499112660A2D491B5BBA06C3 /* Chrome.swift in Sources */,
 				B3C90D3BCA1F89EC76BACDF1 /* ClassicAlert.swift in Sources */,
 				0CFEF2013AC6043AAB3FA81C /* Components.swift in Sources */,
+				B0E4D560A58D809433F88162 /* DataDeletion.swift in Sources */,
 				42F76AED5AACF0A4A4F7CB92 /* DownloadManager.swift in Sources */,
 				E11ECF9DC1A70555C9FE7A9E /* DownloadsView.swift in Sources */,
 				B691178171F31B88942614D3 /* Grouped.swift in Sources */,
@@ -397,7 +401,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -464,7 +468,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -487,13 +491,13 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Sources/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.personal.shravanam;
+				PRODUCT_BUNDLE_IDENTIFIER = pro.intentio.shravanam;
 				SDKROOT = iphoneos;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -503,19 +507,19 @@
 		ABD1CEBAE91AD6DF87CF2D4E /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				API_BASE_URL = "https://lecture.intentio.pro";
+				API_BASE_URL = "https://shravanam.intentio.pro";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_OPTIMIZATION = space;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Sources/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.personal.shravanam;
+				PRODUCT_BUNDLE_IDENTIFIER = pro.intentio.shravanam;
 				SDKROOT = iphoneos;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = 1;

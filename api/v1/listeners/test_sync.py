@@ -131,6 +131,19 @@ class SyncAPITests(TestCase):
         self.listener.delete()
         self.assertFalse(Progress.objects.exists() or HistoryEntry.objects.exists())
 
+    def test_a_listener_deletes_themselves_and_what_they_synced(self):
+        self.sync(self.phone, progress=[progress(5, 100)])
+        self.assertEqual(self.phone.delete("/api/v1/listeners/me/").status_code, 204)
+        self.assertFalse(Listener.objects.exists() or Progress.objects.exists())
+        # The token is gone with them: the other device registers again.
+        self.assertEqual(
+            self.pad.post("/api/v1/sync/", {}, format="json").status_code, 401
+        )
+
+    def test_deleting_needs_a_listener(self):
+        self.assertEqual(APIClient().delete("/api/v1/listeners/me/").status_code, 401)
+        self.assertTrue(Listener.objects.exists())
+
     def test_every_kind_reaches_the_other_device(self):
         mark = str(uuid.uuid4())
         sent = {

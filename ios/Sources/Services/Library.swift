@@ -34,6 +34,8 @@ protocol LibraryProviding {
     func register(listener id: UUID, platform: String, appVersion: String) async throws -> String
     /// Sends this phone's changes; the other devices' since `request.since`.
     func sync(_ request: SyncRequest) async throws -> SyncResponse
+    /// Deletes this listener on the server, with everything synced for them.
+    func deleteListener() async throws
 }
 
 /// Home's rows from the backend, five cards each.
@@ -87,7 +89,7 @@ enum API {
             #if DEBUG
             return URL(string: "http://127.0.0.1:8765")!
             #else
-            return URL(string: "https://lecture.intentio.pro")!
+            return URL(string: "https://shravanam.intentio.pro")!
             #endif
         }
         return url

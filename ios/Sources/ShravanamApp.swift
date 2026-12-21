@@ -165,25 +165,44 @@ extension RootView {
     /// stays mounted, so switching tabs keeps scroll positions and open pages;
     /// tapping the selected tab again pops it to its root. While a lecture is
     /// loaded, the mini player rides on the bar as its bottom accessory.
-    var content: some View {
+    @ViewBuilder var content: some View {
+        if #available(iOS 26.1, *) {
+            tabs(miniPlayerOverContent: false)
+                .tabBarMinimizeBehavior(.onScrollDown)
+                // The native header: content fades under the bars in a soft blur.
+                .scrollEdgeEffectStyle(.soft, for: .all)
+                .tabViewBottomAccessory(isEnabled: showsMiniPlayer) {
+                    MiniPlayerAccessory { selection.router.push(NowPlayingRoute()) }
+                }
+        } else {
+            // Before iOS 26 the bar has no accessory: the mini player floats
+            // over each section, just above the bar.
+            tabs(miniPlayerOverContent: true)
+        }
+    }
+
+    private var showsMiniPlayer: Bool { player.topic != nil && visibility.showsAccessory }
+
+    private func tabs(miniPlayerOverContent: Bool) -> some View {
         TabView(selection: $selection) {
             ForEach(SidebarTab.allCases) { tab in
                 Tab(value: tab) {
                     rootStack(for: tab)
-                        .safeAreaInset(edge: .bottom, spacing: 0) { OfflineBanner() }
+                        .safeAreaInset(edge: .bottom, spacing: 0) {
+                            VStack(spacing: 0) {
+                                OfflineBanner()
+                                if miniPlayerOverContent && showsMiniPlayer {
+                                    FloatingMiniPlayer { selection.router.push(NowPlayingRoute()) }
+                                }
+                            }
+                        }
                 } label: {
                     Image(systemName: tab.symbol)
                         .accessibilityLabel(tab.title)
                 }
             }
         }
-        .tabBarMinimizeBehavior(.onScrollDown)
-        // The native header: content fades under the bars in a soft blur.
-        .scrollEdgeEffectStyle(.soft, for: .all)
         .onChange(of: selection) { _, tab in Self.lastSelection = tab }
-        .tabViewBottomAccessory(isEnabled: player.topic != nil && visibility.showsAccessory) {
-            MiniPlayerBar { selection.router.push(NowPlayingRoute()) }
-        }
     }
 }
 
@@ -192,7 +211,8 @@ extension RootView {
 /// `-debugTab lecturers` picks a tab; `-debugOpen topic:45`, `lecturer:1`,
 /// `play:45`, `search`, `calendar` or `new` opens a page on it;
 /// `-debugLanguage ru` switches the language two seconds in; `-debugScroll
-/// 400` scrolls the list on screen down that far.
+/// 400` scrolls the list on screen down that far; `-debugClosePlayer YES`
+/// closes the player `play:` opened, for the mini player.
 @MainActor
 private enum DebugLaunch {
     private static let starter = LectureStarter()
@@ -219,6 +239,11 @@ private enum DebugLaunch {
             if let id { router.push(LecturerRef(id: id, name: "")) }
         case "play":
             if let id { starter.play("debug", topicID: id, lectureID: nil, player: player, router: router) }
+            // `-debugClosePlayer YES` leaves the lecture playing in the mini player.
+            if defaults.bool(forKey: "debugClosePlayer") {
+                try? await Task.sleep(for: .seconds(4))
+                router.popToRoot()
+            }
         case "search": router.push(SearchRoute())
         case "calendar": router.push(ListeningCalendarRoute())
         case "new": router.push(NewTopicsRoute())

@@ -6,6 +6,7 @@ struct SettingsView: View {
     @ObservedObject private var dl = DownloadManager.shared
     @ObservedObject private var vinyl = VinylAmbience.shared
     @ObservedObject private var languages = LanguageStore.shared
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         GroupedList {
@@ -69,12 +70,44 @@ struct SettingsView: View {
                 for topic in dl.library { dl.deleteTopic(topic.id) }
             }
             .disabled(dl.library.isEmpty)
+            GroupedActionRow(title: String(localized: "Delete My Data"),
+                             message: String(localized: "Your history, listening positions and calendar, bookmarks, shelf and pinned lecturers will be erased from this phone and from the server. Downloads stay.")) {
+                deleteMyData()
+            }
+        }
+    }
+
+    private func deleteMyData() {
+        Task {
+            do {
+                try await DataDeletion.deleteEverything()
+            } catch {
+                Alerts.shared.show(String(localized: "Can’t Delete Data"),
+                                   message: String(localized: "Check your internet connection and try again."),
+                                   [AlertButton(title: String(localized: "OK"), isDefault: true)])
+            }
         }
     }
 
     private var aboutSection: some View {
         GroupedSection(String(localized: "About")) {
             ValueRow(title: String(localized: "Version"), value: appVersion)
+            webPageRow(String(localized: "Privacy Policy"), path: "privacy/")
+            webPageRow(String(localized: "Support"), path: "support/")
+        }
+    }
+
+    /// A page of the app's site, in Safari, in the app's language.
+    private func webPageRow(_ title: String, path: String) -> some View {
+        RowButton(disclosure: true, action: {
+            var url = API.baseURL.appending(path: path)
+            url.append(queryItems: [URLQueryItem(name: "lang", value: AppLanguage.current.rawValue)])
+            openURL(url)
+        }) {
+            Text(title)
+                .font(.groupedLabel)
+                .rowForeground(Palette.text)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

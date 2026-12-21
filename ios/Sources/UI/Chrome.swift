@@ -21,10 +21,23 @@ enum ClassicAppearance {
         appearance.largeTitleTextAttributes = [.foregroundColor: text,
                                                .font: UIFont.systemFont(ofSize: 32, weight: .heavy)]
         let bar = UINavigationBar.appearance()
-        bar.standardAppearance = appearance
-        bar.compactAppearance = appearance
         bar.scrollEdgeAppearance = appearance
         bar.compactScrollEdgeAppearance = appearance
+        if #available(iOS 26, *) {
+            bar.standardAppearance = appearance
+            bar.compactAppearance = appearance
+        } else {
+            // No scroll-edge effect before iOS 26: once rows run under the
+            // bar, it frosts over them.
+            let scrolled = UINavigationBarAppearance(barAppearance: appearance)
+            scrolled.titleTextAttributes = appearance.titleTextAttributes
+            scrolled.largeTitleTextAttributes = appearance.largeTitleTextAttributes
+            scrolled.backgroundEffect = UIBlurEffect(style: .systemChromeMaterialDark)
+            scrolled.backgroundColor = UIColor(Palette.background).withAlphaComponent(0.6)
+            scrolled.shadowColor = .clear
+            bar.standardAppearance = scrolled
+            bar.compactAppearance = scrolled
+        }
         bar.tintColor = text
     }
 }

@@ -1,0 +1,18 @@
+{% extends "pages/base.html" %}
+{% block title %}Support{% endblock %}
+{% block content %}
+<h1>Shravanam</h1>
+<p>Lectures by Śrīla Prabhupāda and his disciples, to listen to anywhere: pick up where you stopped, download for offline, keep bookmarks and a listening calendar, in sync across your devices.</p>
+
+<div class="card">
+  <h2 style="margin-top:0">Contact</h2>
+  <p>Questions, a lecture that won't play, a mistake in a title, an idea — write to <a href="mailto:{{ email }}">{{ email }}</a>. Please mention your device and the app version (Settings → About).</p>
+</div>
+
+<h2>Common questions</h2>
+<p><b>Do I need an account?</b><br>No. The app syncs through your iCloud Keychain without any sign-up.</p>
+<p><b>How do I listen offline?</b><br>Open a topic and tap the download button. Settings → Use Cellular Data decides whether downloads may use mobile data.</p>
+<p><b>My progress didn't show up on my other device.</b><br>Make sure iCloud Keychain is on in iOS Settings on both devices, then open the app on each with an internet connection.</p>
+<p><b>How do I delete my data?</b><br>Settings → Delete My Data. See the <a href="/privacy/?lang=en">privacy policy</a>.</p>
+{% endblock %}
+{% block footer %}<a href="/privacy/?lang=en">Privacy Policy</a>{% endblock %}

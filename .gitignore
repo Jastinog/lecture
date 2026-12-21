@@ -83,3 +83,6 @@ logs/
 
 # Browser automation scratch
 .playwright-mcp/
+
+# App Store screenshots (ios/AppStore/screenshots.sh makes them)
+ios/AppStore/screenshots/
