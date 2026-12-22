@@ -5,6 +5,7 @@ browser's, else English."""
 from django.shortcuts import render
 
 LANGUAGES = ("en", "ru", "uk")
+APP_NAME = {"en": "Bhaktividya", "ru": "Бхактивидья", "uk": "Бхактівідья"}
 SUPPORT_EMAIL = "jastinog.ft@gmail.com"
 
 
@@ -27,6 +28,7 @@ def page(name):
             f"pages/{name}.{lang}.html",
             {
                 "lang": lang,
+                "app_name": APP_NAME[lang],
                 "page": name,
                 "languages": LANGUAGES,
                 "email": SUPPORT_EMAIL,

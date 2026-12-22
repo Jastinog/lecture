@@ -17,8 +17,8 @@ text below fits them (`python3 ios/AppStore/check.py` counts).
 | Content rights | "Contains third-party content": Yes, with the rights to use it (see Review notes) |
 | Age rating | Every question "None" / "No" → 4+ |
 | Price | Free |
-| Privacy Policy URL | https://shravanam.intentio.pro/privacy/ |
-| Support URL | https://shravanam.intentio.pro/support/ |
+| Privacy Policy URL | https://bhaktividya.intentio.pro/privacy/ |
+| Support URL | https://bhaktividya.intentio.pro/support/ |
 | Marketing URL | (empty) |
 | Copyright | 2026 Ihor Melnyk |
 
@@ -43,7 +43,7 @@ Matches `ios/Sources/PrivacyInfo.xcprivacy`.
 
 > Bhaktividya is a free audio library of lectures on bhakti-yoga by A. C. Bhaktivedanta Swami Prabhupada and his disciples. There is no sign-up: the app creates an anonymous id to sync listening progress between the user's devices through iCloud Keychain. Settings → Delete My Data erases it from our server and the device.
 >
-> Audio is streamed from our own server (shravanam.intentio.pro). [Add here: on what terms the recordings are used, e.g. "The lectures are published with the permission of …", and attach the permission letter.]
+> Audio is streamed from our own server (bhaktividya.intentio.pro). [Add here: on what terms the recordings are used, e.g. "The lectures are published with the permission of …", and attach the permission letter.]
 >
 > To try it: open any topic on Home and tap Play; the mini player appears above the tab bar. Downloads work offline from the Downloads tab. Audio keeps playing in the background and on the lock screen (UIBackgroundModes: audio).
 

@@ -27,7 +27,7 @@ fi
 
 xcodebuild -project "$ios/Bhaktividya.xcodeproj" -scheme Bhaktividya -configuration Debug \
   -sdk iphonesimulator -destination "id=$sim" -derivedDataPath "$build" \
-  API_BASE_URL=https://shravanam.intentio.pro build -quiet
+  API_BASE_URL=https://bhaktividya.intentio.pro build -quiet
 
 xcrun simctl boot "$sim" 2>/dev/null || true
 xcrun simctl bootstatus "$sim" -b >/dev/null

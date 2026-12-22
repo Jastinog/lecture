@@ -89,7 +89,7 @@ enum API {
             #if DEBUG
             return URL(string: "http://127.0.0.1:8765")!
             #else
-            return URL(string: "https://shravanam.intentio.pro")!
+            return URL(string: "https://bhaktividya.intentio.pro")!
             #endif
         }
         return url

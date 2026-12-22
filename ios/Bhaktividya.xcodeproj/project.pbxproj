@@ -378,7 +378,7 @@
 		319F10220E9593230CBB4ACD /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				API_BASE_URL = "https://shravanam.intentio.pro";
+				API_BASE_URL = "https://bhaktividya.intentio.pro";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_OPTIMIZATION = space;
 				CODE_SIGN_IDENTITY = "iPhone Developer";

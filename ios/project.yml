@@ -33,7 +33,7 @@ targets:
         SWIFT_EMIT_LOC_STRINGS: YES
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
         # The Django backend the app reads its catalog from (`API.baseURL`).
-        API_BASE_URL: "https://shravanam.intentio.pro"
+        API_BASE_URL: "https://bhaktividya.intentio.pro"
       configs:
         # The dev server on this Mac. A device can't reach its 127.0.0.1: use
         # the Mac's LAN IP or a tunnel.

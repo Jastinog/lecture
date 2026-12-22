@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>{% block title %}{% endblock %} — Bhaktividya</title>
+<title>{% block title %}{% endblock %} — {{ app_name }}</title>
 <style>
   :root { --bg: #0E0E10; --surface: #1A1A1D; --text: #F2EEE8; --muted: #A09A92; --accent: #F2A65A; --line: #2A2A2E; }
   * { box-sizing: border-box; }
@@ -29,7 +29,7 @@
 <body>
 <main>
   <header>
-    <a class="brand" href="/support/?lang={{ lang }}">Bhaktividya</a>
+    <a class="brand" href="/support/?lang={{ lang }}">{{ app_name }}</a>
     <nav>{% for code in languages %}<a href="?lang={{ code }}"{% if code == lang %} class="on"{% endif %}>{{ code|upper }}</a>{% endfor %}</nav>
   </header>
   {% block content %}{% endblock %}
