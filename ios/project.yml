@@ -1,4 +1,4 @@
-name: Shravanam
+name: Bhaktividya
 options:
   bundleIdPrefix: pro.intentio
   deploymentTarget:
@@ -15,7 +15,7 @@ settings:
     CODE_SIGN_STYLE: Automatic
 
 targets:
-  Shravanam:
+  Bhaktividya:
     type: application
     platform: iOS
     deploymentTarget: "18.0"
@@ -42,7 +42,7 @@ targets:
     info:
       path: Sources/Info.plist
       properties:
-        CFBundleDisplayName: Shravanam
+        CFBundleDisplayName: Bhaktividya
         APIBaseURL: $(API_BASE_URL)
         # Plain http to a dev server on this Mac or the local network.
         NSAppTransportSecurity:

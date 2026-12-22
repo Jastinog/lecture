@@ -1,4 +1,4 @@
-# Shravanam: App Store Connect
+# Bhaktividya: App Store Connect
 
 What to enter in App Store Connect, field by field. Limits are Apple's; every
 text below fits them (`python3 ios/AppStore/check.py` counts).
@@ -7,7 +7,7 @@ text below fits them (`python3 ios/AppStore/check.py` counts).
 
 | Field | Value |
 |---|---|
-| Name | Shravanam (ru, uk: Шраванам) |
+| Name | Bhaktividya (ru: Бхактивидья, uk: Бхактівідья) |
 | Bundle ID | pro.intentio.shravanam |
 | SKU | shravanam-ios |
 | Primary language | English (U.S.) |
@@ -41,7 +41,7 @@ Matches `ios/Sources/PrivacyInfo.xcprivacy`.
 - Contact: Ihor Melnyk, jastinog.ft@gmail.com
 - Notes:
 
-> Shravanam is a free audio library of lectures on bhakti-yoga by A. C. Bhaktivedanta Swami Prabhupada and his disciples. There is no sign-up: the app creates an anonymous id to sync listening progress between the user's devices through iCloud Keychain. Settings → Delete My Data erases it from our server and the device.
+> Bhaktividya is a free audio library of lectures on bhakti-yoga by A. C. Bhaktivedanta Swami Prabhupada and his disciples. There is no sign-up: the app creates an anonymous id to sync listening progress between the user's devices through iCloud Keychain. Settings → Delete My Data erases it from our server and the device.
 >
 > Audio is streamed from our own server (shravanam.intentio.pro). [Add here: on what terms the recordings are used, e.g. "The lectures are published with the permission of …", and attach the permission letter.]
 >
@@ -52,7 +52,7 @@ Matches `ios/Sources/PrivacyInfo.xcprivacy`.
 ## English (U.S.)
 
 **Subtitle** (30)
-Vaishnava lectures & kirtans
+Lectures, books & letters
 
 **Promotional text** (170)
 Thousands of lectures by Srila Prabhupada and his disciples. Pick up where you stopped, download for the road, and keep your listening in sync on all your devices.
@@ -61,7 +61,7 @@ Thousands of lectures by Srila Prabhupada and his disciples. Pick up where you s
 prabhupada,krishna,bhagavad gita,bhakti,bhagavatam,kirtan,japa,vedic,lecture,yoga,spiritual,audio
 
 **Description** (4000)
-Shravanam means "hearing". This app gathers lectures by A. C. Bhaktivedanta Swami Prabhupada and his disciples in one calm, focused place to listen.
+Bhaktividya means "knowledge of bhakti". This app gathers lectures by A. C. Bhaktivedanta Swami Prabhupada and his disciples in one calm, focused place to listen.
 
 LISTEN YOUR WAY
 • More than ten thousand lectures in English and Russian: Bhagavad-gita, Srimad-Bhagavatam, seminars, conversations, kirtans and more
@@ -95,10 +95,10 @@ The app speaks English, Russian and Ukrainian.
 ## Russian
 
 **Name**
-Шраванам
+Бхактивидья
 
 **Subtitle** (30)
-Вайшнавские лекции и киртаны
+Лекции, книги и письма
 
 **Promotional text** (170)
 Тысячи лекций Шрилы Прабхупады и его учеников. Продолжайте с того места, где остановились, скачивайте в дорогу и слушайте на всех своих устройствах.
@@ -107,7 +107,7 @@ The app speaks English, Russian and Ukrainian.
 прабхупада,кришна,бхагавад-гита,бхакти,бхагаватам,киртан,джапа,веды,лекции,йога,сатсанг,аудио
 
 **Description** (4000)
-«Шраванам» значит «слушание». В этом приложении собраны лекции А. Ч. Бхактиведанты Свами Прабхупады и его учеников — в одном спокойном месте, где удобно слушать.
+«Бхактивидья» значит «знание бхакти». В этом приложении собраны лекции А. Ч. Бхактиведанты Свами Прабхупады и его учеников — в одном спокойном месте, где удобно слушать.
 
 СЛУШАЙТЕ ТАК, КАК ВАМ УДОБНО
 • Больше десяти тысяч лекций на русском и английском: «Бхагавад-гита», «Шримад-Бхагаватам», семинары, беседы, киртаны и многое другое
@@ -139,10 +139,10 @@ The app speaks English, Russian and Ukrainian.
 ## Ukrainian
 
 **Name**
-Шраванам
+Бхактівідья
 
 **Subtitle** (30)
-Вайшнавські лекції та кіртани
+Лекції, книги та листи
 
 **Promotional text** (170)
 Тисячі лекцій Шріли Прабгупади та його учнів. Продовжуйте з того місця, де зупинилися, завантажуйте в дорогу й слухайте на всіх своїх пристроях.
@@ -151,7 +151,7 @@ The app speaks English, Russian and Ukrainian.
 прабгупада,крішна,бгаґавад-ґіта,бгакті,бгаґаватам,кіртан,джапа,веди,лекції,йога,сатсанг,аудіо
 
 **Description** (4000)
-«Шраванам» означає «слухання». У цьому застосунку зібрано лекції А. Ч. Бгактіведанти Свамі Прабгупади та його учнів — в одному спокійному місці, де зручно слухати.
+«Бхактівідья» означає «знання бгакті». У цьому застосунку зібрано лекції А. Ч. Бгактіведанти Свамі Прабгупади та його учнів — в одному спокійному місці, де зручно слухати.
 
 СЛУХАЙТЕ ТАК, ЯК ВАМ ЗРУЧНО
 • Понад десять тисяч лекцій російською та англійською: «Бгаґавад-ґіта», «Шрімад-Бгаґаватам», семінари, бесіди, кіртани та багато іншого

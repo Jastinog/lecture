@@ -1,4 +1,4 @@
-"""Shravanam app icon: the ISKCON lotus mark glowing in saffron on the app's warm dark.
+"""Bhaktividya app icon: the ISKCON lotus mark glowing in saffron on the app's warm dark.
 
 GRAD=warm python3 ios/AppStore/icon.py ios/Sources/Assets.xcassets/AppIcon.appiconset
 Writes AppIcon.png (opaque, 1024), AppIcon-dark.png (transparent backdrop) and AppIcon-tinted.png (greyscale).

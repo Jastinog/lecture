@@ -7,10 +7,10 @@ set -euo pipefail
 here=${0:A:h}
 ios=${here:h}
 out=$here/screenshots
-build=${TMPDIR:-/tmp}/shravanam-screenshots
-app=$build/Build/Products/Debug-iphonesimulator/Shravanam.app
+build=${TMPDIR:-/tmp}/bhaktividya-screenshots
+app=$build/Build/Products/Debug-iphonesimulator/Bhaktividya.app
 bundle=pro.intentio.shravanam
-device_name="Shravanam 6.9"
+device_name="Bhaktividya 6.9"
 
 # A Pro Max of the newest runtime, made once.
 runtime=$(xcrun simctl list runtimes -j | python3 -c '
@@ -25,7 +25,7 @@ if [[ -z $sim ]]; then
   sim=$(xcrun simctl create "$device_name" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max "$runtime")
 fi
 
-xcodebuild -project "$ios/Shravanam.xcodeproj" -scheme Shravanam -configuration Debug \
+xcodebuild -project "$ios/Bhaktividya.xcodeproj" -scheme Bhaktividya -configuration Debug \
   -sdk iphonesimulator -destination "id=$sim" -derivedDataPath "$build" \
   API_BASE_URL=https://shravanam.intentio.pro build -quiet
 
